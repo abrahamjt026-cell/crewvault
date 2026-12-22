@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" width="220" height="44" role="img" aria-label="CREWVAULT logo">
+  <defs>
+    <linearGradient id="cvGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="4" width="36" height="36" rx="9" fill="url(#cvGold)"/>
+  <circle cx="20" cy="22" r="10.5" fill="none" stroke="#111111" stroke-width="2.2" stroke-dasharray="48 12"/>
+  <circle cx="20" cy="20.2" r="3.1" fill="#111111"/>
+  <path d="M18.6 22.4h2.8l.9 5.6h-4.6z" fill="#111111"/>
+  <text x="48" y="29" fill="currentColor" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="800" letter-spacing="-0.02em">
+    CREW<tspan fill="#facc15">VAULT</tspan>
+  </text>
+</svg>

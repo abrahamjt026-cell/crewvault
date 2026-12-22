@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CREWVAULT — Escrow & Ambassador Settlement</title>
+  <style>
+    :root {
+      --bg-canvas: #FFFFFF;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #F8F9FA;
+      --border-subtle: rgba(17,19,24,0.14);
+      --border-gold: rgba(253,218,36,0.45);
+      --text-primary: #0B0D12;
+      --text-secondary: #374151;
+      --text-muted: #6B7280;
+      --gold: #FDDA24;
+      --gold-dark: #C9A60A;
+      --danger: #F87171;
+      --ok: #34D399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Top Nav */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 6vw;
+      background: rgba(255,255,255,0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--gold); color: #090A0D;
+      display: grid; place-items: center; font-weight: 900; font-size: 13px;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 18px; }
+    .nav-link { color: var(--text-secondary); text-decoration: none; font-size: 14px; transition: color .2s; }
+    .nav-link:hover { color: var(--text-primary); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 22px; border-radius: 10px; font-weight: 700; font-size: 14px;
+      cursor: pointer; border: 1px solid transparent; text-decoration: none;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-gold {
+      background: var(--gold); color: #090A0D;
+      box-shadow: 0 8px 28px rgba(253,218,36,0.22);
+    }
+    .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 12px 34px rgba(253,218,36,0.34); }
+    .btn-ghost {
+      background: var(--bg-elevated); color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+    .btn-ghost:hover { border-color: var(--border-gold); color: var(--gold); }
+
+    /* Scrollytelling Layout */
+    .story {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(320px, 1.05fr) minmax(320px, 0.95fr);
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 6vw;
+      gap: 4vw;
+    }
+    .steps { position: relative; z-index: 2; }
+    .step {
+      min-height: 92vh;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 96px 0 64px;
+      opacity: 0.28;
+      transform: translateY(20px);
+      transition: opacity .55s cubic-bezier(.22,1,.36,1), transform .55s cubic-bezier(.22,1,.36,1);
+    }
+    .step.active { opacity: 1; transform: translateY(0); }
+    .eyebrow {
+      font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 14px;
+    }
+    h1, h2 {
+      font-size: clamp(2.4rem, 4.6vw, 4.1rem);
+      line-height: 1.04; letter-spacing: -0.035em;
+      margin-bottom: 20px; font-weight: 800;
+    }
+    .lead {
+      font-size: 17px; color: var(--text-secondary); max-width: 48ch; margin-bottom: 28px;
+    }
+    .meta-note {
+      margin-top: 18px; font-size: 13px; color: var(--text-muted);
+      border-left: 2px solid var(--border-gold); padding-left: 12px;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+
+    /* Sticky Vault & Settlement Stage */
+    .stage-wrap {
+      position: sticky; top: 0; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .stage {
+      position: relative; width: 100%; max-width: 470px;
+      background: linear-gradient(165deg, #FFFFFF, #F8F9FA);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.65);
+      overflow: hidden;
+      transition: border-color .45s ease, box-shadow .45s ease;
+    }
+    .stage::before {
+      content: ""; position: absolute; inset: -40% -20% auto; height: 240px;
+      background: radial-gradient(circle, rgba(253,218,36,0.16), transparent 70%);
+      pointer-events: none; transition: background .5s ease;
+    }
+    .vault-top {
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; color: var(--text-secondary); margin-bottom: 22px;
+    }
+    .vault-chip {
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(253,218,36,0.12); color: var(--gold);
+      border: 1px solid rgba(253,218,36,0.32); font-weight: 700;
+    }
+    .vault-core {
+      position: relative; width: 250px; height: 250px; margin: 8px auto 24px;
+      display: grid; place-items: center;
+    }
+    .vault-ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: radial-gradient(circle at 30% 25%, rgba(253,218,36,0.08), transparent 60%);
+      transition: transform .8s cubic-bezier(.22,1,.36,1), border-color .4s ease;
+    }
+    .vault-ring.outer {
+      inset: 14px;
+      border: 1.5px dashed rgba(253,218,36,0.45);
+      animation: spinSlow 26s linear infinite;
+    }
+    .vault-bolts {
+      position: absolute; inset: 34px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.08);
+      transform: rotate(0deg); transition: transform .75s cubic-bezier(.22,1,.36,1);
+    }
+    .vault-bolts::before, .vault-bolts::after {
+      content: ""; position: absolute; left: 50%; width: 8px; height: 8px;
+      margin-left: -4px; border-radius: 50%; background: var(--gold);
+    }
+    .vault-bolts::before { top: -4px; }
+    .vault-bolts::after { bottom: -4px; }
+    .vault-hub {
+      position: relative; z-index: 2;
+      width: 118px; height: 118px; border-radius: 28px;
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border-gold);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; box-shadow: 0 0 36px rgba(253,218,36,0.16);
+      transition: transform .55s cubic-bezier(.22,1,.36,1), border-color .4s ease, box-shadow .4s ease;
+    }
+    .vault-amount { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; color: var(--gold); }
+    .vault-sub { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+
+    .pipeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .pipe-node {
+      background: #F8F9FA; border: 1px solid rgba(17,19,24,0.14);
+      border-radius: 12px; padding: 12px; transition: border-color .35s ease, transform .35s ease;
+    }
+    .pipe-node span { display: block; font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .pipe-node strong { display: block; margin-top: 4px; font-size: 13px; color: var(--text-primary); }
+    .pipe-node.active { border-color: var(--border-gold); transform: translateY(-2px); }
+
+    .vault-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; color: var(--text-muted);
+      padding-top: 12px; border-top: 1px solid var(--border-subtle);
+    }
+
+    /* State shifts */
+    [data-state="risk"] .stage { border-color: rgba(248,113,113,0.45); }
+    [data-state="risk"] .vault-chip { background: rgba(239,68,68,0.14); color: var(--danger); border-color: rgba(248,113,113,0.35); }
+    [data-state="risk"] .vault-hub { border-color: rgba(248,113,113,0.55); box-shadow: 0 0 32px rgba(239,68,68,0.18); transform: scale(0.96); }
+    [data-state="risk"] .vault-amount { color: var(--danger); }
+    [data-state="risk"] .pipe-node:nth-child(2) { border-color: rgba(248,113,113,0.5); }
+
+    [data-state="escrow"] .vault-bolts { transform: rotate(120deg); }
+    [data-state="escrow"] .pipe-node:nth-child(1), [data-state="escrow"] .pipe-node:nth-child(2) { border-color: var(--border-gold); }
+
+    [data-state="lock"] .stage { border-color: var(--border-gold); box-shadow: 0 28px 80px rgba(253,218,36,0.14); }
+    [data-state="lock"] .vault-bolts { transform: rotate(240deg); }
+    [data-state="lock"] .vault-hub { transform: scale(1.04); }
+    [data-state="lock"] .pipe-node { border-color: var(--border-gold); }
+
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+
+    /* Role Chooser Section */
+    #choose-portal {
+      min-height: 100vh;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 120px 6vw 100px;
+      display: flex; flex-direction: column; justify-content: center;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .portal-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 22px; margin-top: 34px;
+    }
+    .portal-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 32px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      gap: 22px;
+      transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+    }
+    .portal-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--border-gold);
+      box-shadow: 0 18px 46px rgba(0,0,0,0.45);
+    }
+    .portal-tag {
+      display: inline-block; width: fit-content;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 5px 10px; border-radius: 999px;
+      background: rgba(253,218,36,0.12); color: var(--gold);
+      border: 1px solid rgba(253,218,36,0.32);
+    }
+    .portal-card h3 { font-size: 26px; letter-spacing: -0.02em; margin-top: 10px; }
+    .portal-card p { color: var(--text-secondary); font-size: 15px; }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .story { grid-template-columns: 1fr; }
+      .stage-wrap { display: none; }
+      .step { min-height: auto; padding: 110px 0 40px; opacity: 1; transform: none; }
+    }
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root), ::view-transition-new(root) {
+      animation-duration: 0.42s;
+      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Hairline scroll progress track */
+    .scroll-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 80;
+      background: rgba(255,255,255,0.04); pointer-events: none;
+    }
+    .scroll-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, transparent, var(--gold) 65%, #FFF3A1);
+      box-shadow: 0 0 14px rgba(253,218,36,0.65);
+      transition: width .08s linear;
+    }
+
+    /* Gold handoff curtain when entering a portal */
+    .handoff-curtain {
+      position: fixed; inset: 0; z-index: 120; pointer-events: none;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(253,218,36,0.22), #090A0D 62%);
+      opacity: 0; transform: scale(1.06);
+      transition: opacity .38s cubic-bezier(0.22, 1, 0.36, 1), transform .45s cubic-bezier(0.22, 1, 0.36, 1);
+      display: grid; place-items: center;
+    }
+    .handoff-curtain.active { opacity: 1; transform: scale(1); }
+    .handoff-pill {
+      padding: 12px 22px; border-radius: 999px;
+      background: var(--bg-surface); border: 1px solid var(--border-gold);
+      color: var(--gold); font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: 0.12em;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.6);
+    }
+
+    /* Magnetic & sheen interactions */
+    .btn { will-change: transform; transition: transform .22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .22s ease, border-color .22s ease; }
+    .stage, .portal-card {
+      --rx: 0deg; --ry: 0deg; --sx: 50%; --sy: 50%;
+      transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+      transition: transform .35s cubic-bezier(0.22, 1, 0.36, 1), border-color .35s ease, box-shadow .35s ease;
+    }
+    .stage::after, .portal-card::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background: radial-gradient(360px circle at var(--sx) var(--sy), rgba(253,218,36,0.12), transparent 65%);
+      opacity: 0; transition: opacity .25s ease;
+    }
+    .stage:hover::after, .portal-card:hover::after { opacity: 1; }
+
+    /* Staggered step reveals */
+    .step .eyebrow, .step h1, .step h2, .step .lead, .step .controls, .step .meta-note {
+      opacity: 0; transform: translateY(18px);
+      transition: opacity .6s cubic-bezier(0.22, 1, 0.36, 1), transform .6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .step.active .eyebrow { opacity: 1; transform: none; transition-delay: 0.04s; }
+    .step.active h1, .step.active h2 { opacity: 1; transform: none; transition-delay: 0.11s; }
+    .step.active .lead { opacity: 1; transform: none; transition-delay: 0.18s; }
+    .step.active .controls { opacity: 1; transform: none; transition-delay: 0.25s; }
+    .step.active .meta-note { opacity: 1; transform: none; transition-delay: 0.31s; }
+
+    /* Vault core breathing + scrub rotation */
+    .vault-ring.outer { animation: spinSlow var(--spin-dur, 24s) linear infinite; }
+    .vault-hub { animation: vaultFloat 4.2s ease-in-out infinite; }
+    @keyframes vaultFloat {
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -6px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+<style id="CREWVAULT-dual-welcome-css">
+  :root, html[data-cv-theme="dark"] {
+    --bg-canvas: #090A0D;
+    --bg-surface: #111318;
+    --bg-elevated: #171A21;
+    --border-subtle: rgba(255,255,255,0.08);
+    --border-gold: rgba(253,218,36,0.45);
+    --text-primary: #F3F4F6;
+    --text-secondary: #9CA3AF;
+    --text-muted: #6B7280;
+    --nav-bg: rgba(9,10,13,0.82);
+    --eyebrow-ink: #FDDA24;
+    color-scheme: dark;
+  }
+  html[data-cv-theme="light"] {
+    --bg-canvas: #FFFFFF;
+    --bg-surface: #FFFFFF;
+    --bg-elevated: #F8F9FA;
+    --border-subtle: rgba(17,19,24,0.14);
+    --border-gold: #C8A600;
+    --text-primary: #0B0D12;
+    --text-secondary: #374151;
+    --text-muted: #6B7280;
+    --nav-bg: rgba(255,255,255,0.90);
+    --eyebrow-ink: #6E5200;
+    color-scheme: light;
+  }
+
+  html, body {
+    background: var(--bg-canvas) !important;
+    color: var(--text-primary) !important;
+    overflow-x: clip !important;
+    transition: background .25s ease, color .25s ease;
+  }
+  nav { background: var(--nav-bg) !important; border-bottom: 1px solid var(--border-subtle) !important; }
+  .eyebrow, .vault-amount, .vault-sub { color: var(--eyebrow-ink) !important; }
+  .vault-chip, .portal-tag, .btn-gold {
+    background: #FDDA24 !important;
+    color: #0B0D12 !important;
+    border-color: #B89400 !important;
+    font-weight: 800 !important;
+  }
+
+  /* Keep sticky scrollytelling pinned */
+  .story { overflow: visible !important; align-items: start !important; }
+  .stage-wrap {
+    position: sticky !important;
+    top: 76px !important;
+    height: calc(100vh - 96px) !important;
+    align-self: start !important;
+    z-index: 5;
+  }
+
+  /* DARK stage states */
+  html[data-cv-theme="dark"] #stage {
+    background: linear-gradient(165deg, #111318, #0c0e13) !important;
+    border: 1.5px solid rgba(253,218,36,0.35) !important;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.65) !important;
+  }
+  html[data-cv-theme="dark"] #stage .pipe-node { background: #090A0D !important; border-color: rgba(255,255,255,0.10) !important; }
+  html[data-cv-theme="dark"] #stage .pipe-node.active { background: rgba(253,218,36,0.16) !important; border-color: #FDDA24 !important; }
+  html[data-cv-theme="dark"] #stage[data-state="risk"] { border-color: rgba(248,113,113,0.65) !important; }
+  html[data-cv-theme="dark"] #stage[data-state="risk"] .vault-chip { background: #DC2626 !important; color: #FFFFFF !important; border-color: #991B1B !important; }
+  html[data-cv-theme="dark"] #stage[data-state="escrow"] { border-color: rgba(251,191,36,0.65) !important; }
+  html[data-cv-theme="dark"] #stage[data-state="lock"] { border-color: rgba(52,211,153,0.65) !important; }
+  html[data-cv-theme="dark"] #stage[data-state="lock"] .vault-chip { background: #059669 !important; color: #FFFFFF !important; border-color: #064E3B !important; }
+
+  /* LIGHT stage states */
+  html[data-cv-theme="light"] #stage {
+    background: linear-gradient(165deg, #FFFFFF, #F4F5F7) !important;
+    border: 1.5px solid rgba(11,13,18,0.16) !important;
+    box-shadow: 0 22px 54px rgba(11,13,18,0.10) !important;
+  }
+  html[data-cv-theme="light"] #stage .vault-ring { border: 2px solid rgba(11,13,18,0.14) !important; }
+  html[data-cv-theme="light"] #stage .vault-ring.outer { border: 2.5px dashed #C8A600 !important; }
+  html[data-cv-theme="light"] #stage .vault-hub { background: #FFFBEB !important; border: 2px solid #C8A600 !important; }
+  html[data-cv-theme="light"] #stage .pipe-node { background: #F3F4F6 !important; border-color: rgba(11,13,18,0.14) !important; }
+  html[data-cv-theme="light"] #stage .pipe-node.active { background: #FDDA24 !important; border-color: #0B0D12 !important; }
+  html[data-cv-theme="light"] #stage .pipe-node.active span,
+  html[data-cv-theme="light"] #stage .pipe-node.active strong { color: #0B0D12 !important; }
+  html[data-cv-theme="light"] #stage[data-state="risk"] { background: linear-gradient(165deg, #FFF5F5, #FEE2E2) !important; border-color: #DC2626 !important; }
+  html[data-cv-theme="light"] #stage[data-state="risk"] .vault-chip { background: #DC2626 !important; color: #FFFFFF !important; border-color: #991B1B !important; }
+  html[data-cv-theme="light"] #stage[data-state="risk"] .vault-amount,
+  html[data-cv-theme="light"] #stage[data-state="risk"] .vault-sub { color: #991B1B !important; }
+  html[data-cv-theme="light"] #stage[data-state="escrow"] { background: linear-gradient(165deg, #FFFBEB, #FEF3C7) !important; border-color: #B45309 !important; }
+  html[data-cv-theme="light"] #stage[data-state="lock"] { background: linear-gradient(165deg, #ECFDF5, #D1FAE5) !important; border-color: #059669 !important; }
+  html[data-cv-theme="light"] #stage[data-state="lock"] .vault-chip { background: #059669 !important; color: #FFFFFF !important; border-color: #064E3B !important; }
+  html[data-cv-theme="light"] #stage[data-state="lock"] .vault-amount,
+  html[data-cv-theme="light"] #stage[data-state="lock"] .vault-sub { color: #065F46 !important; }
+
+  /* Prevent right-edge clipping on portal cards */
+  .portal-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important; width: 100% !important; }
+  .portal-card { min-width: 0 !important; background: var(--bg-surface) !important; }
+
+  #cvWelcomeThemeBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    background: var(--bg-elevated) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-subtle) !important;
+  }
+  @media (max-width: 900px) { .stage-wrap { display: none !important; } }
+</style>
+  <script src="./cv-theme.js"></script>
+  <link rel="./cv-theme.css" rel="stylesheet">
+<style id="cv-inline-theme-fallback">
+html[data-cv-theme="light"], html[data-cv-theme="light"] body { background: #f4f6fa !important; color: #0b0d12 !important; }
+html[data-cv-theme="light"] [class*="card"], html[data-cv-theme="light"] [class*="panel"], html[data-cv-theme="light"] .cv-tbl-wrap { background-color: #ffffff !important; color: #0b0d12 !important; border-color: rgba(15, 23, 42, 0.14) !important; }
+html[data-cv-theme="dark"], html[data-cv-theme="dark"] body { background: #090a0d !important; color: #f3f5f8 !important; }
+</style>
+<style id="cv-inline-theme-deep">
+  html[data-cv-theme="light"] main,
+  html[data-cv-theme="light"] section,
+  html[data-cv-theme="light"] article,
+  html[data-cv-theme="light"] .terminal,
+  html[data-cv-theme="light"] .ledger,
+  html[data-cv-theme="light"] .box,
+  html[data-cv-theme="light"] .surface,
+  html[data-cv-theme="light"] .stat,
+  html[data-cv-theme="light"] .tile,
+  html[data-cv-theme="light"] .row,
+  html[data-cv-theme="light"] [class*="terminal"],
+  html[data-cv-theme="light"] [class*="ledger"],
+  html[data-cv-theme="light"] [class*="stat"],
+  html[data-cv-theme="light"] [class*="box"],
+  html[data-cv-theme="light"] [class*="surface"],
+  html[data-cv-theme="light"] [class*="output"],
+  html[data-cv-theme="light"] [style*="background:#0"],
+  html[data-cv-theme="light"] [style*="background: #0"],
+  html[data-cv-theme="light"] [style*="background-color:#0"],
+  html[data-cv-theme="light"] [style*="background-color: #0"],
+  html[data-cv-theme="light"] [style*="rgb(9, 10, 13)"],
+  html[data-cv-theme="light"] [style*="rgb(11, 13, 18)"] {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0b0d12 !important;
+    border-color: rgba(15, 23, 42, 0.14) !important;
+  }
+  html[data-cv-theme="light"] [class*="stat"] *,
+  html[data-cv-theme="light"] [class*="ledger"] h1,
+  html[data-cv-theme="light"] [class*="ledger"] h2,
+  html[data-cv-theme="light"] [class*="ledger"] h3,
+  html[data-cv-theme="light"] [class*="terminal"] pre,
+  html[data-cv-theme="light"] [class*="terminal"] code {
+    color: #0b0d12 !important;
+  }
+</style>
+
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23f5c400%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%277.5%27 fill=%27none%27 stroke=%27%23111%27 stroke-width=%272.8%27/%3E%3Ccircle cx=%2716%27 cy=%2714.5%27 r=%272.2%27 fill=%27%23111%27/%3E%3Cpath d=%27M14.8 15.8h2.4l.6 4.2h-3.6z%27 fill=%27%23111%27/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="scroll-track" aria-hidden="true"><div class="scroll-bar" id="scrollBar"></div></div>
+  <div class="handoff-curtain" id="handoffCurtain" aria-hidden="true">
+    <div class="handoff-pill" id="handoffLabel">OPENING WORKSPACE...</div>
+  </div>
+  <nav>
+    <div class="brand">
+      <div class="brand-mark">CV</div>
+      <span>CREWVAULT</span>
+    </div>
+    <div class="nav-actions">
+      <a class="nav-link" href="#story">How it works</a>
+      <a class="btn btn-gold" href="#choose-portal">START HERE</a>
+    </div>
+  
+  <a class="nav-link" href="./evidence.html" data-cv-evidence-github>Evidence</a>
+<a class="nav-link" href="https://github.com/abrahamjt026-cell/crewvault" target="_blank" rel="noopener" data-cv-evidence-github>GitHub</a>
+</nav>
+
+  <main id="story" class="story">
+    <div class="steps">
+      <section class="step active" data-step="hero">
+        <div class="eyebrow">Stellar Testnet · Soroban Escrow</div>
+        <h1>Lock the reward,<br/>verify the proof.</h1>
+        <p class="lead">
+          CREWVAULT keeps ambassador bounties on-chain from funding to final payout.
+          Managers lock XLM in escrow; ambassadors ship proof and get settled only when approved.
+        </p>
+        <div class="controls">
+          <a class="btn btn-gold" href="#choose-portal">START HERE →</a>
+          <a class="btn btn-ghost" href="#step-risk">See how it protects you</a>
+        </div>
+        <div class="meta-note">Contract: CDJEL7PZY...S67NCY · Unified dark-gold interface</div>
+      </section>
+
+      <section id="step-risk" class="step" data-step="risk">
+        <div class="eyebrow">Why escrow matters</div>
+        <h2>Unverified payouts<br/>break trust fast.</h2>
+        <p class="lead">
+          Manual spreadsheets and DM promises leave both sides exposed.
+          Without on-chain rules, deliverables can drift or funds can stall after the work is live.
+        </p>
+        <div class="meta-note">Every bounty state—Open, Pending Review, Approved, or Cancelled—stays auditable on the ledger.</div>
+      </section>
+
+      <section class="step" data-step="escrow">
+        <div class="eyebrow">Automated settlement</div>
+        <h2>Your proof locks<br/>the exact payout.</h2>
+        <p class="lead">
+          When an ambassador submits an X proof link, the manager reviews it directly in the console.
+          One click settles the locked XLM reward straight from the Soroban contract.
+        </p>
+        <div class="meta-note">No middlemen. No split-brain status boards. One source of truth.</div>
+      </section>
+
+      <section class="step" data-step="lock">
+        <div class="eyebrow">Ready to launch</div>
+        <h2>Now step into<br/>your portal.</h2>
+        <p class="lead">
+          Choose your role below to jump straight into creating funded bounties or claiming open quests with real testnet transactions.
+        </p>
+        <div class="controls">
+          <a class="btn btn-gold" href="#choose-portal">START HERE — Choose Portal ↓</a>
+        </div>
+      </section>
+    </div>
+
+    <div class="stage-wrap" aria-hidden="true">
+      <div class="stage" id="stage" data-state="hero">
+        <div class="vault-top">
+          <span>SOROBAN VAULT · TESTNET</span>
+          <span class="vault-chip" id="vaultBadge">ESCROW READY</span>
+        </div>
+        <div class="vault-core">
+          <div class="vault-ring"></div>
+          <div class="vault-ring outer"></div>
+          <div class="vault-bolts"></div>
+          <div class="vault-hub">
+            <div class="vault-amount" id="vaultAmount">10 XLM</div>
+            <div class="vault-sub" id="vaultSub">LOCKED</div>
+          </div>
+        </div>
+        <div class="pipeline">
+          <div class="pipe-node active" id="pipe1"><span>01 · Fund</span><strong>Escrow Lock</strong></div>
+          <div class="pipe-node" id="pipe2"><span>02 · Verify</span><strong>X Proof</strong></div>
+          <div class="pipe-node" id="pipe3"><span>03 · Settle</span><strong>Payout</strong></div>
+        </div>
+        <div class="vault-foot">
+          <span>CDJEL7PZ...S67NCY</span>
+          <span id="vaultStateText">STATE: STANDBY</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <section id="choose-portal">
+    <div class="eyebrow">Choose Your Portal</div>
+    <h2>Where are you heading today?</h2>
+    <p class="lead">Pick a workspace to launch directly inside CREWVAULT.</p>
+
+    <div class="portal-grid">
+      <div class="portal-card">
+        <div>
+          <span class="portal-tag">Manager</span>
+          <h3>Manager Console</h3>
+          <p style="margin-top:10px;">
+            Create and fund XLM escrow bounties, inspect submitted X proof links, approve payouts, or cancel unclaimed quests.
+          </p>
+        </div>
+        <a class="btn btn-gold" href="manager.html">Enter Manager Console →</a>
+      </div>
+
+      <div class="portal-card">
+        <div>
+          <span class="portal-tag">Ambassador</span>
+          <h3>Ambassador Portal</h3>
+          <p style="margin-top:10px;">
+            Browse open quests assigned to your wallet, submit deliverable proofs, and track your approved on-chain settlements.
+          </p>
+        </div>
+        <a class="btn btn-gold" href="ambassador.html">Enter Ambassador Portal →</a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const stage = document.getElementById('stage');
+    const steps = Array.from(document.querySelectorAll('.step'));
+    const badge = document.getElementById('vaultBadge');
+    const amount = document.getElementById('vaultAmount');
+    const sub = document.getElementById('vaultSub');
+    const stateText = document.getElementById('vaultStateText');
+    const pipes = [document.getElementById('pipe1'), document.getElementById('pipe2'), document.getElementById('pipe3')];
+
+    const copyByState = {
+      hero:   { badge: 'ESCROW READY',  amt: '10 XLM', sub: 'LOCKED',   txt: 'STATE: STANDBY',   active: [0] },
+      risk:   { badge: 'UNVERIFIED',    amt: '0 XLM',  sub: 'AT RISK',  txt: 'STATE: DRIFT',     active: [1] },
+      escrow: { badge: 'PROOF LOGGED',  amt: '10 XLM', sub: 'REVIEWING',txt: 'STATE: AUDITING',  active: [0, 1] },
+      lock:   { badge: 'SETTLED',       amt: '10 XLM', sub: 'RELEASED', txt: 'STATE: COMPLETE',  active: [0, 1, 2] }
+    };
+
+    function applyStageState(state) {
+      stage.dataset.state = state;
+      const cfg = copyByState[state] || copyByState.hero;
+      badge.textContent = cfg.badge;
+      amount.textContent = cfg.amt;
+      sub.textContent = cfg.sub;
+      stateText.textContent = cfg.txt;
+      pipes.forEach((el, idx) => el.classList.toggle('active', cfg.active.includes(idx)));
+    }
+
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          steps.forEach(s => s.classList.remove('active'));
+          entry.target.classList.add('active');
+          applyStageState(entry.target.dataset.step);
+        }
+      });
+    }, { threshold: 0.55 });
+
+    steps.forEach(s => io.observe(s));
+    // 1) Scroll progress + subtle ring scrub (rAF throttled)
+    const scrollBar = document.getElementById('scrollBar');
+    const outerRing = document.querySelector('.vault-ring.outer');
+    let ticking = false;
+    window.addEventListener('scroll', () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
+        if (scrollBar) scrollBar.style.width = pct.toFixed(2) + '%';
+        if (outerRing) outerRing.style.setProperty('--spin-dur', (26 - pct * 0.14).toFixed(1) + 's');
+        ticking = false;
+      });
+    }, { passive: true });
+
+    // 2) Magnetic pull on gold CTAs
+    document.querySelectorAll('.btn-gold').forEach((btn) => {
+      btn.addEventListener('mousemove', (e) => {
+        const r = btn.getBoundingClientRect();
+        const dx = (e.clientX - (r.left + r.width / 2)) * 0.22;
+        const dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
+        btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      });
+      btn.addEventListener('mouseleave', () => { btn.style.transform = ''; });
+    });
+
+    // 3) 3D pointer tilt + spotlight sheen on Vault stage & Portal cards
+    document.querySelectorAll('.stage, .portal-card').forEach((el) => {
+      el.addEventListener('mousemove', (e) => {
+        const r = el.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        const ry = (px - 0.5) * 9;
+        const rx = (0.5 - py) * 9;
+        el.style.setProperty('--rx', rx.toFixed(2) + 'deg');
+        el.style.setProperty('--ry', ry.toFixed(2) + 'deg');
+        el.style.setProperty('--sx', (px * 100).toFixed(1) + '%');
+        el.style.setProperty('--sy', (py * 100).toFixed(1) + '%');
+      });
+      el.addEventListener('mouseleave', () => {
+        el.style.setProperty('--rx', '0deg');
+        el.style.setProperty('--ry', '0deg');
+      });
+    });
+
+    // 4) Smooth gold handoff into Manager Console / Ambassador Portal
+    const curtain = document.getElementById('handoffCurtain');
+    const handoffLabel = document.getElementById('handoffLabel');
+    document.querySelectorAll('a[href^="index.html"]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        const href = link.getAttribute('href');
+        const role = href.includes('manager') ? 'MANAGER CONSOLE' : 'AMBASSADOR PORTAL';
+        if (handoffLabel) handoffLabel.textContent = `LAUNCHING ${role}...`;
+        if (curtain) {
+          curtain.style.setProperty('--mx', e.clientX + 'px');
+          curtain.style.setProperty('--my', e.clientY + 'px');
+          curtain.classList.add('active');
+        }
+        
+      });
+    });
+    document.querySelectorAll('a[href^="index.html"]').forEach((link) => {
+      link.addEventListener('click', () => {
+        const href = link.getAttribute('href') || '';
+        const role = href.includes('role=ambassador') || href.includes('tabAmbassador') ? 'ambassador' : 'manager';
+        try {
+          localStorage.setItem('cv_portal_role', role);
+          sessionStorage.setItem('cv_portal_role', role);
+        } catch (_) {}
+      }, { capture: true });
+    });
+  </script>
+<script id="CREWVAULT-dual-welcome-js">
+(function () {
+  const KEY = 'cv_theme_mode';
+  function saved() {
+    try {
+      const v = (localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || 'dark').toLowerCase();
+      return v === 'light' ? 'light' : 'dark';
+    } catch (_) { return 'dark'; }
+  }
+  function apply(mode) {
+    const clean = mode === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.cvTheme = clean;
+    document.documentElement.setAttribute('data-theme', clean);
+    try { localStorage.setItem(KEY, clean); sessionStorage.setItem(KEY, clean); } catch (_) {}
+    const btn = document.getElementById('cvWelcomeThemeBtn');
+    if (btn) btn.textContent = clean === 'dark' ? '☀ Light' : '☾ Dark';
+  }
+  function mount() {
+    const navActions = document.querySelector('nav .nav-actions') || document.querySelector('nav');
+    if (navActions && !document.getElementById('cvWelcomeThemeBtn')) {
+      const btn = document.createElement('button');
+      btn.id = 'cvWelcomeThemeBtn';
+      btn.type = 'button';
+      btn.addEventListener('click', () => apply(document.documentElement.dataset.cvTheme === 'light' ? 'dark' : 'light'));
+      navActions.insertBefore(btn, navActions.firstChild);
+    }
+    apply(saved());
+  }
+  apply(saved());
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
+  else mount();
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script id="cv-logo-hook">
+(() => {
+  const applyLogo = () => {
+    const header = document.querySelector("header") || document.body;
+    if (!header) return;
+
+    // Remove duplicate injected logos first
+    const imgs = Array.from(header.querySelectorAll("img.cv-logo-img, img[src*='crewvault-logo.svg']"));
+    imgs.slice(1).forEach((el) => (el.closest("a") || el).remove());
+
+    // Find the old [CV] CREWVAULT brand element on the left
+    const oldBrand = Array.from(header.querySelectorAll("a, button, div")).find((el) => {
+      if (el.closest(".cv-right-cluster")) return false;
+      if (el.querySelector("img.cv-logo-img")) return false;
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      return /^CV\s*CREWVAULT$/i.test(t) || (t === "CREWVAULT" && el.children.length <= 2);
+    });
+
+    let logoLink = imgs[0]?.closest("a");
+    if (!logoLink) {
+      logoLink = document.createElement("a");
+      logoLink.href = "./welcome.html";
+      logoLink.style.cssText = "display:inline-flex;align-items:center;text-decoration:none;flex-shrink:0;";
+      const img = document.createElement("img");
+      img.src = "./assets/crewvault-logo.svg?v=2";
+      img.alt = "CREWVAULT";
+      img.className = "cv-logo-img";
+      logoLink.appendChild(img);
+    }
+
+    if (oldBrand && oldBrand !== logoLink) {
+      oldBrand.replaceWith(logoLink);
+    } else if (!header.contains(logoLink)) {
+      header.prepend(logoLink);
+    }
+  };
+
+  applyLogo();
+  document.addEventListener("DOMContentLoaded", applyLogo, { once: true });
+  const obs = new MutationObserver(applyLogo);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  setTimeout(() => obs.disconnect(), 4000);
+})();
+</script>
+
+
+
+
+
+
+
+
+<style id="cv-nav-clean">
+  nav.cv-right-cluster {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 1200px !important;
+    margin: 0 auto !important;
+    padding: 14px 24px !important;
+    box-sizing: border-box !important;
+  }
+  .cv-nav-cluster {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-left: auto !important;
+    margin-right: 14px !important;
+    flex: 0 0 auto !important;
+  }
+  .cv-nav-cluster > a,
+  .cv-nav-cluster > button {
+    margin: 0 !important;
+    padding: 4px 6px !important;
+    white-space: nowrap !important;
+    text-decoration: none !important;
+  }
+  nav.cv-right-cluster a[href*="evidence"],
+  nav.cv-right-cluster a[href*="github.com"] {
+    font-weight: 700 !important;
+  }
+  .cv-cta-start {
+    background: #facc15 !important;
+    color: #111111 !important;
+    font-weight: 700 !important;
+    padding: 9px 16px !important;
+    border-radius: 10px !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+</style>
+<script id="cv-nav-clean-js">
+(() => {
+  const fixNav = () => {
+    const nav = document.querySelector("nav.cv-right-cluster") || document.querySelector("header") || document.querySelector("nav");
+    if (!nav) return;
+
+    const links = Array.from(nav.querySelectorAll("a"));
+    const how = links.find((a) => /how it works/i.test((a.textContent || "").trim()));
+    const ev = links.find((a) => /evidence/i.test((a.textContent || "").trim()) || /evidence/i.test(a.href || ""));
+    const gh = links.find((a) => /github/i.test((a.textContent || "").trim()) || /github\.com/i.test(a.href || ""));
+    const cta = Array.from(nav.querySelectorAll("a, button")).find((el) => /start here/i.test((el.textContent || "").trim()));
+    const toggle = nav.querySelector('#cvThemeBtn, [data-cv-theme-toggle], button[id*="theme" i], button[class*="theme" i]');
+
+    const clusterItems = [how, ev, gh].filter((el, idx, arr) => el && arr.indexOf(el) === idx);
+    if (!clusterItems.length) return;
+
+    let cluster = nav.querySelector(".cv-nav-cluster");
+    if (!cluster) {
+      cluster = document.createElement("div");
+      cluster.className = "cv-nav-cluster";
+    }
+    clusterItems.forEach((el) => {
+      el.style.margin = "0";
+      cluster.appendChild(el);
+    });
+
+    if (cta) cta.classList.add("cv-cta-start");
+
+    const brand = links.find((a) => !clusterItems.includes(a) && a !== cta && a.querySelector("img, svg"));
+    const ordered = [brand, cluster, cta, toggle].filter(Boolean);
+    ordered.forEach((el) => nav.appendChild(el));
+  };
+
+  fixNav();
+  document.addEventListener("DOMContentLoaded", fixNav, { once: true });
+  setTimeout(fixNav, 250);
+})();
+</script>
+<style id="cv-toggle-icon-only">
+  #cvThemeBtn,
+  [data-cv-theme-toggle],
+  button[id*="theme" i],
+  button[class*="theme" i] {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    overflow: hidden !important;
+  }
+  #cvThemeBtn *,
+  [data-cv-theme-toggle] *,
+  button[id*="theme" i] *,
+  button[class*="theme" i] * {
+    display: none !important;
+  }
+  #cvThemeBtn::before,
+  [data-cv-theme-toggle]::before,
+  button[id*="theme" i]::before,
+  button[class*="theme" i]::before {
+    content: "☀";
+    font-size: 15px !important;
+    line-height: 1 !important;
+    display: inline-block !important;
+  }
+  html[data-cv-theme="light"] #cvThemeBtn::before,
+  html[data-cv-theme="light"] [data-cv-theme-toggle]::before,
+  html[data-cv-theme="light"] button[id*="theme" i]::before,
+  html[data-cv-theme="light"] button[class*="theme" i]::before {
+    content: "☾";
+  }
+</style>
+<script id="cv-hero-cta-remove">
+(() => {
+  const removeHeroStart = () => {
+    const hero = document.querySelector("main") || document.querySelector(".cv-hero-grid") || document.body;
+    if (!hero) return;
+
+    const candidates = Array.from(hero.querySelectorAll("a, button"));
+    candidates.forEach((el) => {
+      if (el.closest("header, nav.cv-right-cluster, .cv-action-group, .cv-hdr-inner")) return;
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim().toUpperCase();
+      if (txt === "START HERE" || txt === "START HERE →" || txt.startsWith("START HERE ")) {
+        el.remove();
+      }
+    });
+  };
+
+  removeHeroStart();
+  document.addEventListener("DOMContentLoaded", removeHeroStart, { once: true });
+  const obs = new MutationObserver(removeHeroStart);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  setTimeout(() => obs.disconnect(), 4000);
+})();
+</script>
+<style id="cv-hdr-right-clean">
+  nav.cv-right-cluster,
+  .cv-action-group,
+  .cv-nav-cluster {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 24px !important;
+  }
+  nav.cv-right-cluster a[href*="evidence"],
+  nav.cv-right-cluster a[href*="github.com"],
+  header a[href*="evidence"],
+  header a[href*="github.com"] {
+    font-weight: 700 !important;
+    margin: 0 !important;
+  }
+  .cv-cta-start {
+    margin: 0 !important;
+  }
+  #cvThemeBtn,
+  [data-cv-theme-toggle],
+  button[id*="theme" i],
+  button[class*="theme" i] {
+    margin: 0 !important;
+  }
+</style>
+<script id="cv-hdr-right-clean-js">
+(() => {
+  const applyRightNav = () => {
+    const roots = [
+      document.querySelector("header"),
+      document.querySelector("nav.cv-right-cluster"),
+      document.body
+    ].filter(Boolean);
+
+    roots.forEach((root) => {
+      root.querySelectorAll("a, button").forEach((el) => {
+        if (el.closest("main, #story, #choose-portal")) return;
+        const txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+        if (txt === "how it works") {
+          el.remove();
+        }
+      });
+    });
+
+    const cluster = document.querySelector(".cv-nav-cluster") || document.querySelector("nav.cv-right-cluster");
+    if (cluster) {
+      cluster.style.setProperty("gap", "24px", "important");
+      Array.from(cluster.children).forEach((el) => {
+        el.style.marginLeft = "0px";
+        el.style.marginRight = "0px";
+      });
+    }
+  };
+
+  applyRightNav();
+  document.addEventListener("DOMContentLoaded", applyRightNav, { once: true });
+  const obs = new MutationObserver(applyRightNav);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  setTimeout(() => obs.disconnect(), 4000);
+})();
+</script>
+<style id="cv-logo-theme-fix">
+  html[data-cv-theme="light"] img.cv-logo-img,
+  html[data-theme="light"] img.cv-logo-img {
+    filter: none !important;
+    mix-blend-mode: normal !important;
+  }
+</style>
+<script id="cv-logo-theme-fix-js">
+(() => {
+  const syncLogoForTheme = () => {
+    const isLight =
+      document.documentElement.getAttribute("data-cv-theme") === "light" ||
+      document.documentElement.getAttribute("data-theme") === "light";
+
+    const svgLight = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" width="220" height="44" role="img" aria-label="CREWVAULT logo">
+      <defs>
+        <linearGradient id="cvGoldL" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#facc15"/>
+          <stop offset="100%" stop-color="#ca8a04"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="4" width="36" height="36" rx="9" fill="url(#cvGoldL)"/>
+      <circle cx="20" cy="22" r="10.5" fill="none" stroke="#111111" stroke-width="2.2" stroke-dasharray="48 12"/>
+      <circle cx="20" cy="20.2" r="3.1" fill="#111111"/>
+      <path d="M18.6 22.4h2.8l.9 5.6h-4.6z" fill="#111111"/>
+      <text x="48" y="29" fill="#0f172a" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="800" letter-spacing="-0.02em">
+        CREW<tspan fill="#a16207">VAULT</tspan>
+      </text>
+    </svg>`;
+
+    const svgDark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" width="220" height="44" role="img" aria-label="CREWVAULT logo">
+      <defs>
+        <linearGradient id="cvGoldD" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fde047"/>
+          <stop offset="100%" stop-color="#eab308"/>
+        </linearGradient>
+      </defs>
+      <rect x="2" y="4" width="36" height="36" rx="9" fill="url(#cvGoldD)"/>
+      <circle cx="20" cy="22" r="10.5" fill="none" stroke="#111111" stroke-width="2.2" stroke-dasharray="48 12"/>
+      <circle cx="20" cy="20.2" r="3.1" fill="#111111"/>
+      <path d="M18.6 22.4h2.8l.9 5.6h-4.6z" fill="#111111"/>
+      <text x="48" y="29" fill="#f8fafc" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="800" letter-spacing="-0.02em">
+        CREW<tspan fill="#facc15">VAULT</tspan>
+      </text>
+    </svg>`;
+
+    const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(isLight ? svgLight : svgDark);
+    document.querySelectorAll("img.cv-logo-img, img[src*='crewvault-logo.svg']").forEach((img) => {
+      if (img.src !== src) img.src = src;
+    });
+  };
+
+  syncLogoForTheme();
+  const obs = new MutationObserver(syncLogoForTheme);
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-cv-theme", "data-theme"] });
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,140 @@
+﻿:root,
+html[data-cv-theme="dark"] {
+  --bg-canvas: #090A0D;
+  --bg-surface: #111318;
+  --bg-elevated: #171A21;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-gold: rgba(253, 218, 36, 0.45);
+  --text-primary: #F3F4F6;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --accent-gold: #FDDA24;
+  --accent-ink: #090A0D;
+  color-scheme: dark;
+}
+
+html[data-cv-theme="light"] {
+  --bg-canvas: #FFFFFF;
+  --bg-surface: #F8F9FA;
+  --bg-elevated: #FFFFFF;
+  --border-subtle: rgba(15, 23, 42, 0.12);
+  --border-gold: rgba(253, 218, 36, 0.55);
+  --text-primary: #0B0D12;
+  --text-secondary: #374151;
+  --text-muted: #6B7280;
+  --accent-gold: #EAB308;
+  --accent-ink: #0B0D12;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+
+.cv-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cv-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.cv-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-gold);
+  color: var(--text-primary);
+}
+
+.cv-actions { display: flex; align-items: center; gap: 10px; }
+
+.cv-btn {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.cv-btn-primary {
+  background: var(--accent-gold);
+  color: var(--accent-ink);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.cv-wrap {
+  max-width: 1120px;
+  margin: 28px auto;
+  padding: 0 20px;
+  display: grid;
+  gap: 18px;
+}
+
+.cv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.cv-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.cv-card h2, .cv-card h3 { margin: 0 0 8px; font-size: 16px; }
+.cv-muted { color: var(--text-muted); font-size: 13px; margin: 0; }
+.cv-kpi { font-size: 28px; font-weight: 700; margin-top: 6px; }
+
+.cv-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cv-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
+.cv-input, .cv-select {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 14px;
+}
+.cv-table-wrap { overflow-x: auto; margin-top: 10px; }
+.cv-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cv-table th, .cv-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+.cv-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; border: 1px solid var(--border-subtle); background: var(--bg-elevated); }
+.cv-pill-approved { border-color: rgba(34, 197, 94, 0.5); color: #22c55e; }
+.cv-pill-pending { border-color: var(--border-gold); color: var(--accent-gold); }
+.cv-pill-cancelled { border-color: rgba(239, 68, 68, 0.5); color: #ef4444; }
+.cv-btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+.cv-modal-backdrop {
+  position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.65); padding: 16px;
+}
+.cv-modal-backdrop.open { display: flex; }
+.cv-modal { width: 100%; max-width: 440px; background: var(--bg-surface); border: 1px solid var(--border-gold); border-radius: 14px; padding: 20px; display: grid; gap: 12px; }

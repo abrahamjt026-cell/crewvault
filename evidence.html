@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CREWVAULT — Evidence &amp; Verification Log</title>
+  <style>
+        :root, [data-theme="light"] {
+      --bg: #f8fafc; --surface: #ffffff; --ink: #0f172a; --muted: #475569;
+      --border: #e2e8f0; --gold: #eab308; --gold-dark: #ca8a04;
+      --ok-bg: #dcfce7; --ok-fg: #166534; --warn-bg: #fef9c3; --warn-fg: #854d0e;
+      --code-bg: #0f172a; --code-fg: #f8fafc;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --surface: #111827; --ink: #f8fafc; --muted: #94a3b8;
+      --border: #1e293b; --gold: #eab308; --gold-dark: #facc15;
+      --ok-bg: #14532d; --ok-fg: #bbf7d0; --warn-bg: #422006; --warn-fg: #fde68a;
+      --code-bg: #020617; --code-fg: #e2e8f0;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .btn-back {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 13px; border-radius: 8px; text-decoration: none;
+      font-size: 0.9rem; font-weight: 700; color: var(--ink);
+      background: var(--bg); border: 1px solid var(--border);
+    }
+    .btn-back:hover { border-color: var(--gold-dark); }
+    .btn-theme {
+      width: 38px; height: 38px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 1rem;
+    }
+    .btn-theme:hover { border-color: var(--gold-dark); }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    header { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .nav { max-width: 1080px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 800; }
+    .nav-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .nav-link { color: var(--muted); text-decoration: none; font-size: 0.95rem; font-weight: 600; }
+    .nav-link:hover, .nav-link.active { color: var(--ink); }
+    .btn-gold { background: var(--gold); color: #111; text-decoration: none; font-weight: 700; font-size: 0.9rem; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--gold-dark); }
+    main { max-width: 1080px; margin: 0 auto; padding: 36px 24px 72px; }
+    .eyebrow { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-dark); margin-bottom: 8px; }
+    h1 { margin: 0 0 12px; font-size: clamp(1.85rem, 3.2vw, 2.5rem); line-height: 1.15; }
+    .lead { margin: 0 0 24px; color: var(--muted); max-width: 74ch; }
+    .disclosure { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--gold); border-radius: 10px; padding: 14px 18px; margin-bottom: 28px; font-size: 0.94rem; }
+    section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 24px; }
+    h2 { margin: 0 0 14px; font-size: 1.25rem; }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .meta-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--bg); }
+    .meta-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .meta-val { margin-top: 4px; font-weight: 700; font-size: 0.95rem; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg); font-weight: 700; font-size: 0.82rem; text-transform: uppercase; color: var(--muted); }
+    tr:last-child td { border-bottom: none; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 800; }
+    .badge-pass { background: var(--ok-bg); color: var(--ok-fg); }
+    .badge-pending { background: var(--warn-bg); color: var(--warn-fg); }
+    pre { margin: 0; padding: 16px; border-radius: 10px; background: var(--code-bg); color: var(--code-fg); overflow-x: auto; font-size: 0.86rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; }
+    ul { margin: 0; padding-left: 20px; }
+    li { margin-bottom: 8px; }
+  </style>
+<link rel="icon" type="image/svg+xml" href="./assets/crewvault-logo.svg?v=4" />
+<style id="cv-brand-fix">
+  .brand svg { height: 36px; width: auto; display: block; color: var(--ink); }
+  .brand svg [fill="currentColor"] { fill: var(--ink); }
+</style>
+<style id="cv-dark-surface">
+  html[data-theme="dark"], body[data-theme="dark"], .dark body {
+    --bg: #0c0d10;
+    --surface: #14161b;
+    --card: #14161b;
+  }
+</style>
+<style id="cv-link-fix">
+  html[data-theme="dark"] a,
+  body[data-theme="dark"] a,
+  .dark a,
+  html[data-theme="dark"] .disclosure a,
+  body[data-theme="dark"] .disclosure a,
+  .dark .disclosure a {
+    color: #fbbf24;
+    text-decoration-color: rgba(251, 191, 36, 0.65);
+  }
+  html[data-theme="dark"] a:visited,
+  body[data-theme="dark"] a:visited,
+  .dark a:visited {
+    color: #fcd34d;
+  }
+  html[data-theme="dark"] a:hover,
+  body[data-theme="dark"] a:hover,
+  .dark a:hover {
+    color: #fef08a;
+  }
+</style>
+</head>
+<body>
+    <header>
+    <div class="nav">
+      <a class="brand" href="./index.html">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" width="220" height="44" role="img" aria-label="CREWVAULT logo">
+  <defs>
+    <linearGradient id="cvGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="4" width="36" height="36" rx="9" fill="url(#cvGold)"/>
+  <circle cx="20" cy="22" r="10.5" fill="none" stroke="#111111" stroke-width="2.2" stroke-dasharray="48 12"/>
+  <circle cx="20" cy="20.2" r="3.1" fill="#111111"/>
+  <path d="M18.6 22.4h2.8l.9 5.6h-4.6z" fill="#111111"/>
+  <text x="48" y="29" fill="currentColor" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="800" letter-spacing="-0.02em">
+    CREW<tspan fill="#facc15">VAULT</tspan>
+  </text>
+</svg>
+    </a>
+      <div class="nav-actions">
+        <a class="btn-back" href="./index.html" onclick="if (history.length > 1) { history.back(); return false; }">&larr; Back</a>
+        <button class="btn-theme" id="themeToggle" type="button" aria-label="Toggle light and dark mode" title="Toggle theme">&#9790;</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="eyebrow">Recorded Evidence &amp; Verification Log</div>
+    <h1>CREWVAULT Evidence</h1>
+    <p class="lead">CREWVAULT is a Soroban-based escrow bounty portal built for Stellar Testnet, designed to coordinate community campaigns and payouts through a three-step flow: 01 &middot; FUND (Escrow Lock) &rarr; 02 &middot; VERIFY (X Proof) &rarr; 03 &middot; SETTLE (Payout).</p>
+    <div class="disclosure"><strong>Disclosure:</strong> Testnet only, unaudited. Static evidence page: no keys, no server, nothing is transmitted from this browser. Source: <a href="https://github.com/abrahamjt026-cell/crewvault" target="_blank" rel="noopener noreferrer">github.com/abrahamjt026-cell/crewvault</a>.</div>
+    <section>
+      <h2>1. What Each Layer Guarantees</h2>
+      <div class="table-wrap"><table><thead><tr><th>Property</th><th>Manager Console</th><th>Ambassador Portal</th><th>Evidence Layer</th></tr></thead><tbody>
+        <tr><td><strong>Brand &amp; asset integrity</strong></td><td>Enforced (<code>CREWVAULT</code> casing; lowercase paths kept)</td><td>Enforced (<code>CREWVAULT</code> casing; lowercase paths kept)</td><td>Verified via <code>Select-String</code> &amp; BOM-less UTF-8</td></tr>
+        <tr><td><strong>Character encoding</strong></td><td>BOM-less UTF-8</td><td>BOM-less UTF-8</td><td>Verified across HTML &amp; SVG files</td></tr>
+        <tr><td><strong>Escrow lifecycle UI</strong></td><td>Fund bounties, inspect proofs, approve payouts</td><td>Browse quests, submit X proofs, track payouts</td><td>Local render verified (<code>10 XLM RELEASED</code>)</td></tr>
+        <tr><td><strong>Duplicate proof / X normalization</strong></td><td>Pending contract/UI log</td><td>Pending contract/UI log</td><td><span class="badge badge-pending">PENDING</span></td></tr>
+        <tr><td><strong>On-chain settlement</strong></td><td><span class="badge badge-pending">PENDING</span></td><td><span class="badge badge-pending">PENDING</span></td><td>No live testnet tx hash attached yet</td></tr>
+        <tr><td><strong>Audit status</strong></td><td>Unaudited</td><td>Unaudited</td><td>Testnet / contest prototype only</td></tr>
+      </tbody></table></div>
+    </section>
+    <section>
+      <h2>2. Recorded Run &mdash; E1.01: Frontend, Encoding &amp; Brand Integrity Audit</h2>
+      <div class="meta-grid">
+        <div class="meta-card"><div class="meta-label">Environment</div><div class="meta-val">Local &middot; Port 8090</div></div>
+        <div class="meta-card"><div class="meta-label">Scope</div><div class="meta-val">index, ambassador, manager, welcome, crewvault-logo.svg</div></div>
+        <div class="meta-card"><div class="meta-label">Clock Basis</div><div class="meta-val">Client/local (not anchored on-chain)</div></div>
+        <div class="meta-card"><div class="meta-label">Outcome</div><div class="meta-val"><span class="badge badge-pass">PASS (5/5)</span></div></div>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Check ID</th><th>Invariant</th><th>Result</th><th>Recorded Output</th></tr></thead><tbody>
+        <tr><td><code>E1.01-A</code></td><td>BOM-less UTF-8 encoding across HTML &amp; SVG</td><td><span class="badge badge-pass">PASS</span></td><td><code>[Text.UTF8Encoding]::new($false)</code> written to all 5 files</td></tr>
+        <tr><td><code>E1.01-B</code></td><td><code>CREWVAULT</code> casing on split SVG <code>&lt;tspan&gt;</code> &amp; <code>aria-label</code></td><td><span class="badge badge-pass">PASS</span></td><td><code>UPDATED</code> on all 5 target files</td></tr>
+        <tr><td><code>E1.01-C</code></td><td>Zero mixed-case <code>CrewVault</code> / split wordmark leftovers</td><td><span class="badge badge-pass">PASS</span></td><td><code>Select-String -CaseSensitive</code> returned 0 matches</td></tr>
+        <tr><td><code>E1.01-D</code></td><td>Lowercase asset &amp; repo URL integrity preserved</td><td><span class="badge badge-pass">PASS</span></td><td><code>./assets/crewvault-logo.svg?v=4</code> &amp; <code>github.com/abrahamjt026-cell/crewvault</code> intact</td></tr>
+        <tr><td><code>E1.01-E</code></td><td>Browser render after cache bust / hard reload</td><td><span class="badge badge-pass">PASS</span></td><td>Header, navigation, and <code>SOROBAN VAULT &middot; TESTNET</code> card verified</td></tr>
+      </tbody></table></div>
+    </section>
+    <section>
+      <h2>3. Reproducible Verification Commands</h2>
+      <pre><code>Select-String -Path .\*.html,.\assets\*.svg -Pattern 'CrewVault|Crew&lt;tspan|&gt;Vault&lt;/tspan&gt;|aria-label="CrewVault logo"' -CaseSensitive
+Select-String -Path .\*.html -Pattern 'crewvault-logo\.svg|github\.com/AbrahamJT9/crewvault' | Select-Object -First 8 Filename, Line</code></pre>
+    </section>
+    <section>
+      <h2>4. On-Chain Testnet Evidence Slots (Populate After Live Execution)</h2>
+      <div class="table-wrap"><table><thead><tr><th>Step</th><th>Action</th><th>Ledger</th><th>Closed (UTC)</th><th>Status</th><th>Tx Hash (Stellar Expert)</th></tr></thead><tbody>
+        <tr><td><strong>01 &middot; FUND</strong></td><td>Lock <code>10 XLM</code> escrow bounty</td><td><code>PENDING</code></td><td><code>PENDING</code></td><td><span class="badge badge-pending">PENDING</span></td><td><code>PENDING</code></td></tr>
+        <tr><td><strong>02 &middot; VERIFY</strong></td><td>Submit X proof (normalized status + duplicate guard)</td><td><code>PENDING</code></td><td><code>PENDING</code></td><td><span class="badge badge-pending">PENDING</span></td><td><code>PENDING</code></td></tr>
+        <tr><td><strong>03 &middot; SETTLE</strong></td><td>Release payout to ambassador wallet</td><td><code>PENDING</code></td><td><code>PENDING</code></td><td><span class="badge badge-pending">PENDING</span></td><td><code>PENDING</code></td></tr>
+      </tbody></table></div>
+    </section>
+    <section id="threat-model" class="cv-card" style="margin-top: 24px;">
+  <h2>Threat Model &amp; Failure-Mode Matrix</h2>
+  <p>Client-side controls protect UI ergonomics and catch accidental repeats; they do not substitute for on-chain enforcement or an audit.</p>
+  <table class="cv-table">
+    <thead>
+      <tr>
+        <th>Failure Mode / Abuse Case</th>
+        <th>Expected Behavior</th>
+        <th>Trust Boundary &amp; Limitation</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Duplicate proof replay</strong> (variant host, query params, or <code>/photo/1</code>)</td>
+        <td>Normalize to <code>https://x.com/&lt;handle&gt;/status/&lt;id&gt;</code> and block repeat claims</td>
+        <td><code>localStorage</code> only; bypassable across profiles, incognito, or direct contract calls</td>
+        <td><strong>LOCAL GUARD</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Malformed or non-status URL</strong></td>
+        <td>Reject before <code>CVStore.submitProof</code> and surface validation feedback</td>
+        <td>Client-side syntax check only; does not verify tweet ownership or live existence</td>
+        <td><strong>LOCAL GUARD</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Failed async submit after claim</strong></td>
+        <td>Prevent silent lockouts during QA via manual reset</td>
+        <td>Capture-phase claim can outlive a rejected <code>CVStore.submitProof</code> promise</td>
+        <td><strong>MANUAL RESET</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Untrusted handle / URL rendering</strong></td>
+        <td>Render proof rows as safe text without HTML injection sinks</td>
+        <td>Depends on <code>#myProofRows</code> renderer staying free of raw <code>innerHTML</code> interpolation</td>
+        <td><strong>REVIEW</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Unverified escrow custody / payout</strong></td>
+        <td>Anchor <code>01 &middot; FUND</code>, <code>02 &middot; VERIFY</code>, <code>03 &middot; SETTLE</code> to Stellar Expert</td>
+        <td>Static frontend cannot prove Soroban custody or Wasm hash without live Testnet hashes</td>
+        <td><strong>PENDING</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top: 18px;">Local Storage Reset &amp; QA Runbook</h3>
+  <ul>
+    <li><strong>Inspect claimed IDs:</strong> Check <code>localStorage.getItem('crewvault_submitted_x_proofs_v1')</code> in Brave DevTools.</li>
+    <li><strong>Clear after failed QA run:</strong> Run <code>CrewvaultProofGuard.clearSeen()</code> on <code>ambassador.html</code> before capturing final submission screenshots.</li>
+    <li><strong>Scope note:</strong> Clearing browser storage never alters or rolls back on-chain Stellar Testnet state.</li>
+  </ul>
+</section>
+<section>
+      <h2>5. What This Does Not Show Yet</h2>
+      <ul>
+        <li>Does not prove live Soroban contract custody, Wasm hash attestation, or testnet settlement until Section 4 is populated with verifiable Stellar Expert transaction hashes.</li>
+        <li>Frontend checks and encoding audits do not substitute for a third-party smart contract security review.</li>
+        <li>Duplicate-proof rejection and X URL normalization logs belong in a separate recorded run once wired into <code>ambassador.html</code>.</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    (function () {
+      const key = 'cv_evidence_theme';
+      const root = document.documentElement;
+      const btn = document.getElementById('themeToggle');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const apply = (mode) => {
+        root.setAttribute('data-theme', mode);
+        if (btn) btn.innerHTML = mode === 'dark' ? '&#9788;' : '&#9790;';
+      };
+      apply(localStorage.getItem(key) || (prefersDark ? 'dark' : 'light'));
+      btn?.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        localStorage.setItem(key, next);
+        apply(next);
+      });
+    })();
+  </script>
+</body>
+</html>

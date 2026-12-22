@@ -1,0 +1,1125 @@
+<!doctype html>
+<html data-cv-theme="dark" lang="en">
+<head><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23f5c400%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%277.5%27 fill=%27none%27 stroke=%27%23111%27 stroke-width=%272.8%27/%3E%3Ccircle cx=%2716%27 cy=%2714.5%27 r=%272.2%27 fill=%27%23111%27/%3E%3Cpath d=%27M14.8 15.8h2.4l.6 4.2h-3.6z%27 fill=%27%23111%27/%3E%3C/svg%3E"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23f5c400%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%277.5%27 fill=%27none%27 stroke=%27%23111%27 stroke-width=%272.8%27/%3E%3Ccircle cx=%2716%27 cy=%2714.5%27 r=%272.2%27 fill=%27%23111%27/%3E%3Cpath d=%27M14.8 15.8h2.4l.6 4.2h-3.6z%27 fill=%27%23111%27/%3E%3C/svg%3E">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CREWVAULT  -  Manager Portal</title>
+  <link rel="stylesheet" href="./cv-theme.css" />
+  <script src="./cv-theme.js"></script>
+  <script src="./cv-wallet.js"></script>
+  <script type="module" src="./cv-chain.js"></script>
+  <script src="./cv-store.js"></script>
+<style id="cv-pro-transitions">
+@view-transition {
+  navigation: auto;
+}
+
+/* Keep top navigation / brand visually anchored across route hops */
+header, nav, .cv-topbar, .cv-nav {
+  view-transition-name: cv-chrome;
+}
+::view-transition-group(cv-chrome) {
+  animation-duration: 0ms;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation: cvExitForward 180ms cubic-bezier(0.32, 0, 0.67, 0) both;
+}
+::view-transition-new(root) {
+  animation: cvEnterForward 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-cv-dir="back"]::view-transition-old(root) {
+  animation: cvExitBack 180ms cubic-bezier(0.32, 0, 0.67, 0) both;
+}
+html[data-cv-dir="back"]::view-transition-new(root) {
+  animation: cvEnterBack 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cvExitForward {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 0; transform: translate3d(-18px, 0, 0); }
+}
+@keyframes cvEnterForward {
+  from { opacity: 0; transform: translate3d(28px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes cvExitBack {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 0; transform: translate3d(18px, 0, 0); }
+}
+@keyframes cvEnterBack {
+  from { opacity: 0; transform: translate3d(-28px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Fallback for browsers without MPA view transitions */
+html.cv-anim-in body {
+  animation: cvEnterForward 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-cv-dir="back"].cv-anim-in body {
+  animation: cvEnterBack 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html.cv-anim-out body {
+  transition: opacity 150ms cubic-bezier(0.32, 0, 0.67, 0), transform 150ms cubic-bezier(0.32, 0, 0.67, 0);
+  opacity: 0;
+  transform: translate3d(var(--cv-exit-x, -18px), 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  html.cv-anim-in body,
+  html.cv-anim-out body {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+</style>
+<script id="cv-pro-transitions-js">
+(function () {
+  const RANK = { 'index.html': 0, 'manager.html': 1, 'ambassador.html': 2 };
+  const STORAGE_KEY = 'cv_nav_rank_v1';
+
+  function pageName(urlLike) {
+    try {
+      const u = new URL(urlLike, location.href);
+      const last = (u.pathname.split('/').pop() || 'index.html').toLowerCase();
+      return Object.prototype.hasOwnProperty.call(RANK, last) ? last : 'index.html';
+    } catch {
+      return 'index.html';
+    }
+  }
+
+  const currentPage = pageName(location.href);
+  const currentRank = RANK[currentPage];
+  const prevRankRaw = sessionStorage.getItem(STORAGE_KEY);
+  const prevRank = prevRankRaw === null ? currentRank : Number(prevRankRaw);
+  const dir = currentRank < prevRank ? 'back' : 'forward';
+
+  document.documentElement.dataset.cvDir = dir;
+  sessionStorage.setItem(STORAGE_KEY, String(currentRank));
+
+  // Always recover cleanly on browser Back/Forward (bfcache)
+  window.addEventListener('pageshow', function () {
+    document.documentElement.classList.remove('cv-anim-out');
+  });
+
+  if (!document.startViewTransition) {
+    document.documentElement.classList.add('cv-anim-in');
+    document.addEventListener('click', function (e) {
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank') return;
+      const targetPage = pageName(a.href);
+      if (!Object.prototype.hasOwnProperty.call(RANK, targetPage)) return;
+      const targetRank = RANK[targetPage];
+      if (targetPage === currentPage && a.hash) return;
+
+      e.preventDefault();
+      const goingBack = targetRank < currentRank;
+      document.documentElement.dataset.cvDir = goingBack ? 'back' : 'forward';
+      document.documentElement.style.setProperty('--cv-exit-x', goingBack ? '18px' : '-18px');
+      sessionStorage.setItem(STORAGE_KEY, String(currentRank));
+      document.documentElement.classList.add('cv-anim-out');
+
+      setTimeout(function () {
+        location.href = a.href;
+      }, 145);
+    });
+  }
+})();
+</script>
+<style id="cv-bottom-dock">
+/* Dock SFX toggle cleanly to bottom-left below content */
+#cv-sfx-toggle,
+.cv-sfx-toggle,
+[data-sfx-toggle],
+button[aria-label*="SFX" i] {
+  position: fixed !important;
+  left: 20px !important;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+  top: auto !important;
+  right: auto !important;
+  z-index: 9990 !important;
+}
+
+/* Dock toast / disconnected banner to bottom-right below content */
+.cv-toast,
+.toast,
+[role="alert"],
+[class*="toast" i] {
+  position: fixed !important;
+  right: 20px !important;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+  top: auto !important;
+  left: auto !important;
+  z-index: 9995 !important;
+}
+
+/* Reserve breathing room so tables/cards never sit underneath */
+body {
+  padding-bottom: 84px !important;
+}
+</style>
+<script id="cv-bottom-dock-js">
+(function () {
+  function dockControls() {
+    const sfx = [...document.querySelectorAll('button, [role="button"], a')].find(
+      el => /\bSFX\b/i.test((el.textContent || '').trim())
+    );
+    if (sfx) {
+      sfx.style.position = 'fixed';
+      sfx.style.left = '20px';
+      sfx.style.bottom = '18px';
+      sfx.style.top = 'auto';
+      sfx.style.right = 'auto';
+      sfx.style.zIndex = '9990';
+    }
+
+    const candidates = [...document.querySelectorAll('div, section, aside')].filter(el => {
+      const txt = (el.textContent || '').trim();
+      if (!/disconnected\./i.test(txt) || txt.length > 260) return false;
+      const cs = getComputedStyle(el);
+      return cs.position === 'fixed' || cs.position === 'sticky' || el.matches('[role="alert"], [class*="toast" i]');
+    });
+
+    candidates.forEach(toast => {
+      toast.style.position = 'fixed';
+      toast.style.right = '20px';
+      toast.style.bottom = '18px';
+      toast.style.top = 'auto';
+      toast.style.left = 'auto';
+      toast.style.zIndex = '9995';
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', dockControls, { once: true });
+  } else {
+    dockControls();
+  }
+})();
+</script>
+</head>
+<body>
+  <header class="cv-topbar"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23f5c400%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%277.5%27 fill=%27none%27 stroke=%27%23111%27 stroke-width=%272.8%27/%3E%3Ccircle cx=%2716%27 cy=%2714.5%27 r=%272.2%27 fill=%27%23111%27/%3E%3Cpath d=%27M14.8 15.8h2.4l.6 4.2h-3.6z%27 fill=%27%23111%27/%3E%3C/svg%3E"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23f5c400%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%277.5%27 fill=%27none%27 stroke=%27%23111%27 stroke-width=%272.8%27/%3E%3Ccircle cx=%2716%27 cy=%2714.5%27 r=%272.2%27 fill=%27%23111%27/%3E%3Cpath d=%27M14.8 15.8h2.4l.6 4.2h-3.6z%27 fill=%27%23111%27/%3E%3C/svg%3E">
+    <div class="cv-brand"><span>CREWVAULT</span><span class="cv-badge">Manager Portal</span></div>
+    <div class="cv-actions">
+      <a class="cv-btn" href="./welcome.html">Home</a>
+      <a class="cv-btn" href="./ambassador.html">Ambassador</a>
+      <button class="cv-btn" type="button" data-cv-wallet-btn>Connect Wallet</button>
+      <button id="cvThemeBtn" class="cv-btn cv-btn-primary" type="button">Light Mode</button>
+    </div>
+  </header>
+
+  <main class="cv-wrap">
+    <section class="cv-card cv-row">
+      <div>
+        <p class="cv-muted">Connected Manager Wallet</p>
+        <div class="cv-kpi" style="font-size:18px;" data-cv-wallet-address>Not connected</div>
+          <p class="cv-muted" style="margin-top:4px;" data-cv-wallet-balance>Testnet XLM: —</p>
+      </div>
+      <div class="cv-actions">
+        <button class="cv-btn cv-btn-primary" type="button" data-cv-wallet-btn>Connect Wallet</button>
+        <button class="cv-btn" type="button" data-cv-wallet-disconnect">Disconnect</button>
+      </div>
+    </section>
+
+    <section class="cv-grid">
+      <article class="cv-card"><p class="cv-muted">Available Bounties</p><div id="cntAvailable" class="cv-kpi">0</div></article>
+      <article class="cv-card"><p class="cv-muted">Pending Bounties</p><div id="cntPending" class="cv-kpi">0</div></article>
+      <article class="cv-card"><p class="cv-muted">Approved Bounties</p><div id="cntApproved" class="cv-kpi">0</div></article>
+      <article class="cv-card"><p class="cv-muted">Cancelled Bounties</p><div id="cntCancelled" class="cv-kpi">0</div></article>
+    </section>
+
+    <section class="cv-card">
+      <h2>Post Available Bounty</h2>
+      <form id="bountyForm" class="cv-form-grid">
+        <input id="bountyTitle" class="cv-input" type="text" placeholder="Bounty title (e.g., X Thread on Canton)" required />
+        <input id="bountyReward" class="cv-input" type="text" placeholder="Reward (e.g., 200 XLM)" value="150 XLM" required />
+        <button class="cv-btn cv-btn-primary" type="submit">Add Bounty</button>
+      </form>
+    </section>
+
+    <section class="cv-card">
+      <h2>X Proof Queue</h2>
+      <div class="cv-table-wrap">
+        <table class="cv-table">
+          <thead><tr><th>ID</th><th>Bounty</th><th>X Handle</th><th>Proof URL</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="proofRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function renderManager() {
+      const state = window.CVStore.load();
+      const c = window.CVStore.counts(state);
+      document.getElementById("cntAvailable").textContent = c.available;
+      document.getElementById("cntPending").textContent = c.pending;
+      document.getElementById("cntApproved").textContent = c.approved;
+      document.getElementById("cntCancelled").textContent = c.cancelled;
+
+      const tbody = document.getElementById("proofRows");
+      tbody.innerHTML = state.proofs.map((p) => `
+        <tr>
+          <td>${p.id}</td>
+          <td>${p.bountyId}</td>
+          <td>${p.handle}</td>
+          <td><a class="cv-btn cv-btn-sm" href="${p.url}" target="_blank" rel="noopener">Open X</a></td>
+          <td><span class="cv-pill cv-pill-${p.status}">${p.status}</span></td>
+          <td class="cv-actions">
+            <button class="cv-btn cv-btn-sm" type="button" onclick="window.CVStore.setProofStatus('${p.id}','approved')">Approve</button>
+            <button class="cv-btn cv-btn-sm" type="button" onclick="window.CVStore.setProofStatus('${p.id}','cancelled')">Cancel</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+    document.getElementById("bountyForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      window.CVStore.addBounty({
+        title: document.getElementById("bountyTitle").value,
+        reward: document.getElementById("bountyReward").value
+      });
+      e.target.reset();
+      document.getElementById("bountyReward").value = "150 XLM";
+    });
+    document.addEventListener("DOMContentLoaded", renderManager);
+    document.addEventListener("cv:state-changed", renderManager);
+  </script>
+<style id="cv-manager-polish">
+  .cv-mgr-shell {
+    max-width: 1200px !important;
+    margin: 0 auto !important;
+    padding: 24px !important;
+    box-sizing: border-box !important;
+  }
+  /* Header brand & toggle parity */
+  header img.cv-logo-img,
+  .cv-mgr-logo {
+    height: 36px !important;
+    width: auto !important;
+    display: block !important;
+  }
+  /* KPI cards: crisp top accent bars */
+  .cv-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+  .cv-kpi-card {
+    position: relative !important;
+    overflow: hidden !important;
+    border-radius: 14px !important;
+  }
+  .cv-kpi-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: rgba(250, 204, 21, 0.45);
+  }
+  /* Queue row polish */
+  table tbody tr {
+    transition: background-color 140ms ease !important;
+  }
+  table tbody tr:hover {
+    background: rgba(250, 204, 21, 0.04) !important;
+  }
+  .cv-row-settled button {
+    opacity: 0.45 !important;
+  }
+  @media (max-width: 900px) {
+    .cv-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  }
+</style>
+<script id="cv-manager-polish-js">
+(() => {
+  const polishManager = () => {
+    // 1. Tag KPI grid
+    const kpiLabels = ["Available Bounties", "Pending Bounties", "Approved Bounties", "Cancelled Bounties"];
+    const firstCard = Array.from(document.querySelectorAll("div")).find((d) =>
+      kpiLabels.some((lbl) => (d.textContent || "").trim().startsWith(lbl))
+    );
+    const grid = firstCard?.parentElement;
+    if (grid && grid.children.length === 4) {
+      grid.classList.add("cv-kpi-grid");
+      Array.from(grid.children).forEach((c) => c.classList.add("cv-kpi-card"));
+    }
+
+    // 2. Dim action buttons on already-settled proof rows
+    document.querySelectorAll("table tbody tr").forEach((tr) => {
+      const txt = (tr.textContent || "").toLowerCase();
+      if (txt.includes("approved") || txt.includes("cancelled")) {
+        tr.classList.add("cv-row-settled");
+      }
+    });
+
+    // 3. Swap plain CREWVAULT header text for SVG mark if present
+    const header = document.querySelector("header");
+    if (header && !header.querySelector("img.cv-mgr-logo")) {
+      const brandLink = Array.from(header.querySelectorAll("a")).find((a) =>
+        (a.textContent || "").trim().startsWith("CREWVAULT")
+      );
+      if (brandLink) {
+        const img = document.createElement("img");
+        img.src = "./assets/crewvault-logo.svg";
+        img.alt = "CREWVAULT";
+        img.className = "cv-mgr-logo";
+        brandLink.replaceChildren(img);
+      }
+    }
+  };
+
+  polishManager();
+  document.addEventListener("DOMContentLoaded", polishManager, { once: true });
+  setTimeout(polishManager, 250);
+})();
+</script>
+<style id="cv-portal-brand-toggle">
+  header .cv-portal-logo,
+  header img.cv-mgr-logo,
+  header img.cv-amb-logo {
+    height: 40px !important;
+    width: auto !important;
+    display: block !important;
+    object-fit: contain !important;
+  }
+
+  /* Icon-only theme toggle (no "Light Mode" / "Dark Mode" text) */
+  #cvThemeBtn,
+  [data-cv-theme-toggle],
+  button[id*="theme" i],
+  button[class*="theme" i] {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    overflow: hidden !important;
+    flex-shrink: 0 !important;
+  }
+  #cvThemeBtn *,
+  [data-cv-theme-toggle] *,
+  button[id*="theme" i] *,
+  button[class*="theme" i] * {
+    display: none !important;
+  }
+  #cvThemeBtn::before,
+  [data-cv-theme-toggle]::before,
+  button[id*="theme" i]::before,
+  button[class*="theme" i]::before {
+    content:"\2600";
+    font-size: 15px !important;
+    line-height: 1 !important;
+    display: inline-block !important;
+  }
+  html[data-cv-theme="light"] #cvThemeBtn::before,
+  html[data-cv-theme="light"] [data-cv-theme-toggle]::before,
+  html[data-cv-theme="light"] button[id*="theme" i]::before,
+  html[data-cv-theme="light"] button[class*="theme" i]::before,
+  html[data-theme="light"] #cvThemeBtn::before,
+  html[data-theme="light"] [data-cv-theme-toggle]::before,
+  html[data-theme="light"] button[id*="theme" i]::before,
+  html[data-theme="light"] button[class*="theme" i]::before {
+    content:"\263E";
+  }
+</style>
+<script id="cv-portal-brand-toggle-js">
+(() => {
+  const svgLight = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" width="220" height="44" role="img" aria-label="CREWVAULT logo">
+    <defs>
+      <linearGradient id="cvGoldPL" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#facc15"/>
+        <stop offset="100%" stop-color="#ca8a04"/>
+      </linearGradient>
+    </defs>
+    <rect x="2" y="4" width="36" height="36" rx="9" fill="url(#cvGoldPL)"/>
+    <circle cx="20" cy="22" r="10.5" fill="none" stroke="#111111" stroke-width="2.2" stroke-dasharray="48 12"/>
+    <circle cx="20" cy="20.2" r="3.1" fill="#111111"/>
+    <path d="M18.6 22.4h2.8l.9 5.6h-4.6z" fill="#111111"/>
+    <text x="48" y="29" fill="#0f172a" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="800" letter-spacing="-0.02em">
+      CREW<tspan fill="#a16207">VAULT</tspan>
+    </text>
+  </svg>`;
+
+  const svgDark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" width="220" height="44" role="img" aria-label="CREWVAULT logo">
+    <defs>
+      <linearGradient id="cvGoldPD" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fde047"/>
+        <stop offset="100%" stop-color="#eab308"/>
+      </linearGradient>
+    </defs>
+    <rect x="2" y="4" width="36" height="36" rx="9" fill="url(#cvGoldPD)"/>
+    <circle cx="20" cy="22" r="10.5" fill="none" stroke="#111111" stroke-width="2.2" stroke-dasharray="48 12"/>
+    <circle cx="20" cy="20.2" r="3.1" fill="#111111"/>
+    <path d="M18.6 22.4h2.8l.9 5.6h-4.6z" fill="#111111"/>
+    <text x="48" y="29" fill="#f8fafc" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="800" letter-spacing="-0.02em">
+      CREW<tspan fill="#facc15">VAULT</tspan>
+    </text>
+  </svg>`;
+
+  const syncPortalHeader = () => {
+    const header = document.querySelector("header");
+    if (!header) return;
+
+    const isLight =
+      document.documentElement.getAttribute("data-cv-theme") === "light" ||
+      document.documentElement.getAttribute("data-theme") === "light";
+    const src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(isLight ? svgLight : svgDark);
+
+    // 1. Replace plain CREWVAULT brand text with the theme-aware SVG logo
+    const brandLink = Array.from(header.querySelectorAll("a")).find((a) =>
+      /^\s*CREWVAULT\b/i.test(a.textContent || "") || a.querySelector("img.cv-portal-logo, img.cv-mgr-logo, img.cv-amb-logo")
+    );
+    if (brandLink) {
+      let img = brandLink.querySelector("img.cv-portal-logo");
+      if (!img) {
+        img = document.createElement("img");
+        img.alt = "CREWVAULT";
+        img.className = "cv-portal-logo";
+        brandLink.replaceChildren(img);
+      }
+      if (img.src !== src) img.src = src;
+    }
+
+    // 2. Strip any text nodes inside the theme toggle button
+    const toggles = Array.from(
+      header.querySelectorAll('#cvThemeBtn, [data-cv-theme-toggle], button[id*="theme" i], button[class*="theme" i]')
+    );
+    toggles.forEach((btn) => {
+      btn.setAttribute("aria-label", "Toggle theme");
+      btn.title = "Toggle theme";
+      Array.from(btn.childNodes).forEach((node) => {
+        if (node.nodeType === Node.TEXT_NODE) node.textContent = "";
+      });
+    });
+  };
+
+  syncPortalHeader();
+  document.addEventListener("DOMContentLoaded", syncPortalHeader, { once: true });
+  const obs = new MutationObserver(syncPortalHeader);
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-cv-theme", "data-theme"] });
+  setTimeout(() => obs.disconnect(), 5000);
+})();
+</script>
+<script id="cv-portal-logo-force">
+(() => {
+  const svgDark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" width="220" height="44" role="img" aria-label="CREWVAULT logo">
+    <defs>
+      <linearGradient id="cvGoldD2" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fde047"/>
+        <stop offset="100%" stop-color="#eab308"/>
+      </linearGradient>
+    </defs>
+    <rect x="2" y="4" width="36" height="36" rx="9" fill="url(#cvGoldD2)"/>
+    <circle cx="20" cy="22" r="10.5" fill="none" stroke="#111111" stroke-width="2.2" stroke-dasharray="48 12"/>
+    <circle cx="20" cy="20.2" r="3.1" fill="#111111"/>
+    <path d="M18.6 22.4h2.8l.9 5.6h-4.6z" fill="#111111"/>
+    <text x="48" y="29" fill="#f8fafc" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="800" letter-spacing="-0.02em">
+      CREW<tspan fill="#facc15">VAULT</tspan>
+    </text>
+  </svg>`;
+
+  const svgLight = svgDark.replace('fill="#f8fafc"', 'fill="#0f172a"').replace('fill="#facc15"', 'fill="#a16207"');
+
+  const replaceBrand = () => {
+    const header = document.querySelector("header") || document.body;
+    const isLight =
+      document.documentElement.getAttribute("data-cv-theme") === "light" ||
+      document.documentElement.getAttribute("data-theme") === "light";
+    const uri = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(isLight ? svgLight : svgDark);
+
+    const targets = Array.from(header.querySelectorAll("a, span, div")).filter((el) => {
+      if (el.closest("main, table, form")) return false;
+      if (el.querySelector("a, button")) return false;
+      const t = (el.textContent || "").trim();
+      return t === "CREWVAULT";
+    });
+
+    targets.forEach((el) => {
+      let img = el.querySelector("img.cv-brand-svg");
+      if (!img) {
+        img = document.createElement("img");
+        img.alt = "CREWVAULT";
+        img.className = "cv-brand-svg";
+        img.style.cssText = "height:38px;width:auto;display:block;object-fit:contain;";
+        el.replaceChildren(img);
+      }
+      if (img.src !== uri) img.src = uri;
+    });
+  };
+
+  replaceBrand();
+  document.addEventListener("DOMContentLoaded", replaceBrand, { once: true });
+  const obs = new MutationObserver(replaceBrand);
+  obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-cv-theme", "data-theme"] });
+  setTimeout(() => obs.disconnect(), 5000);
+})();
+</script>
+<style id="cv-pro-motion">
+  :root {
+    --cv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --cv-gold-glow: rgba(250, 204, 21, 0.22);
+  }
+
+  /* Prevent logo clipping on narrow/shifted headers */
+  header {
+    padding-left: 24px !important;
+    padding-right: 24px !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  header img.cv-brand-svg,
+  header img.cv-portal-logo {
+    flex-shrink: 0 !important;
+    max-width: none !important;
+  }
+
+  /* 1. Entrance keyframes */
+  @keyframes cvRiseIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes cvPulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.45; transform: scale(0.82); }
+  }
+  @keyframes cvSheen {
+    from { transform: translateX(-120%) skewX(-20deg); }
+    to   { transform: translateX(220%) skewX(-20deg); }
+  }
+
+  /* 2. Staggered section reveal */
+  .cv-reveal {
+    opacity: 0;
+    animation: cvRiseIn 0.55s var(--cv-ease) forwards;
+    animation-delay: var(--cv-delay, 0ms);
+    will-change: transform, opacity;
+  }
+
+  /* 3. KPI card hover lift + gold glow */
+  .cv-kpi-card {
+    transition: transform 220ms var(--cv-ease), border-color 220ms var(--cv-ease), box-shadow 220ms var(--cv-ease) !important;
+  }
+  .cv-kpi-card:hover {
+    transform: translateY(-3px) !important;
+    border-color: rgba(250, 204, 21, 0.48) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(250, 204, 21, 0.14) !important;
+  }
+
+  /* 4. Primary gold CTA sheen & tactile press */
+  .cv-cta-anim {
+    position: relative !important;
+    overflow: hidden !important;
+    transition: transform 150ms var(--cv-ease), box-shadow 220ms var(--cv-ease), filter 180ms ease !important;
+  }
+  .cv-cta-anim::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+    transform: translateX(-140%) skewX(-20deg);
+    pointer-events: none;
+  }
+  .cv-cta-anim:hover::after {
+    animation: cvSheen 0.7s var(--cv-ease);
+  }
+  .cv-cta-anim:hover {
+    box-shadow: 0 8px 24px var(--cv-gold-glow) !important;
+    filter: brightness(1.03);
+  }
+  .cv-cta-anim:active {
+    transform: scale(0.97) !important;
+  }
+
+  /* 5. Secondary buttons & form focus rings */
+  button, a.btn, input, select {
+    transition: transform 150ms var(--cv-ease), border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease !important;
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  input:focus, select:focus {
+    outline: none !important;
+    border-color: rgba(250, 204, 21, 0.75) !important;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.16) !important;
+  }
+
+  /* 6. Live pulsing dot on pending status pills */
+  .cv-status-pending {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  .cv-status-pending::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: #facc15;
+    box-shadow: 0 0 8px rgba(250, 204, 21, 0.85);
+    animation: cvPulseDot 1.8s ease-in-out infinite;
+  }
+
+  /* Respect OS reduced-motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    .cv-reveal, .cv-status-pending::before, .cv-cta-anim:hover::after {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+  }
+</style>
+<script id="cv-pro-motion-js">
+(() => {
+  const applyMotion = () => {
+    // 1. Stagger main portal sections
+    const container = document.querySelector("main") || document.body;
+    const blocks = Array.from(container.children).filter((el) => {
+      if (["HEADER", "SCRIPT", "STYLE", "NAV"].includes(el.tagName)) return false;
+      return el.getBoundingClientRect().height > 40;
+    });
+    blocks.forEach((el, i) => {
+      el.classList.add("cv-reveal");
+      el.style.setProperty("--cv-delay", `${i * 70}ms`);
+    });
+
+    // 2. Count-up animation on KPI numbers
+    document.querySelectorAll(".cv-kpi-card").forEach((card) => {
+      const numEl = Array.from(card.querySelectorAll("*")).find((el) =>
+        el.children.length === 0 && /^\d+$/.test((el.textContent || "").trim())
+      );
+      if (!numEl || numEl.dataset.cvCounted) return;
+      numEl.dataset.cvCounted = "1";
+      const target = parseInt(numEl.textContent.trim(), 10);
+      if (isNaN(target) || target === 0) return;
+
+      const start = performance.now();
+      const dur = 520;
+      const tick = (now) => {
+        const p = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        numEl.textContent = Math.round(eased * target);
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+
+    // 3. Sheen class on primary gold action buttons
+    document.querySelectorAll("button, a").forEach((el) => {
+      const txt = (el.textContent || "").trim();
+      if (/^(Connect Wallet|Add Bounty|Submit X Proof)$/i.test(txt)) {
+        const bg = getComputedStyle(el).backgroundColor || "";
+        if (bg.includes("250, 204") || bg.includes("234, 179") || bg.includes("253, 224") || txt === "Connect Wallet") {
+          el.classList.add("cv-cta-anim");
+        }
+      }
+    });
+
+    // 4. Pulsing dot on "pending" status badges
+    document.querySelectorAll("table tbody span, table tbody td").forEach((el) => {
+      if (el.children.length === 0 && (el.textContent || "").trim().toLowerCase() === "pending") {
+        el.classList.add("cv-status-pending");
+      }
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyMotion, { once: true });
+  } else {
+    applyMotion();
+  }
+})();
+</script>
+<style id="cv-hdr-no-wallet">
+  header a,
+  header button,
+  nav a,
+  nav button {
+    /* keep base layout intact */
+  }
+  header .cv-hdr-wallet-hide,
+  nav .cv-hdr-wallet-hide {
+    display: none !important;
+  }
+</style>
+<script id="cv-hdr-no-wallet-js">
+(() => {
+  const removeTopConnectWallet = () => {
+    const header = document.querySelector("header");
+    if (!header) return;
+
+    header.querySelectorAll("a, button").forEach((el) => {
+      if (el.closest("main, #story, #choose-portal")) return;
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+      if (txt === "connect wallet") {
+        el.classList.add("cv-hdr-wallet-hide");
+        el.remove();
+      }
+    });
+  };
+
+  removeTopConnectWallet();
+  document.addEventListener("DOMContentLoaded", removeTopConnectWallet, { once: true });
+  const obs = new MutationObserver(removeTopConnectWallet);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  setTimeout(() => obs.disconnect(), 4000);
+})();
+</script>
+<style id="cv-wallet-modal-polish">
+  dialog::backdrop,
+  [role="dialog"] {
+    backdrop-filter: blur(6px);
+  }
+  .cv-modal-backdrop,
+  [data-cv-modal-backdrop],
+  .modal-backdrop {
+    background: rgba(5, 6, 8, 0.76) !important;
+    backdrop-filter: blur(6px) !important;
+  }
+</style>
+<script id="cv-wallet-loader-fix-js">
+(() => {
+  const patchModal = () => {
+    const dialogs = Array.from(document.querySelectorAll("div, section, dialog")).filter((el) =>
+      /Connect Varial \(Testnet\)/i.test(el.textContent || "") && el.querySelector("button")
+    );
+    const modal = dialogs.sort((a, b) => a.textContent.length - b.textContent.length)[0];
+    if (!modal) return;
+
+    // Dim immediate parent overlay if present
+    const parent = modal.parentElement;
+    if (parent && parent !== document.body && getComputedStyle(parent).position === "fixed") {
+      parent.style.background = "rgba(5, 6, 8, 0.76)";
+      parent.style.backdropFilter = "blur(6px)";
+    }
+
+    // Surface actual module error instead of getting stuck forever
+    const statusEl = Array.from(modal.querySelectorAll("p, div, span")).find((el) =>
+      /Chain module still loading/i.test((el.textContent || "").trim())
+    );
+    if (statusEl && !statusEl.dataset.cvPatched) {
+      statusEl.dataset.cvPatched = "1";
+      const tryLoad = async () => {
+        try {
+          if (window.VarialApi || window.stellarVarial) {
+            statusEl.textContent = "Varial detected. Ready to connect.";
+            return;
+          }
+          const mod = await import("https://esm.sh/@stellar/Varial-api@5");
+          window.__cvVarialMod = mod;
+          statusEl.textContent = "Varial bridge ready.";
+        } catch (err) {
+          console.warn("[CREWVAULT] Varial bridge fallback check:", err);
+          statusEl.textContent = "ESM unavailable offline - use Read-Only G...";
+        }
+      };
+      tryLoad();
+    }
+  };
+
+  const obs = new MutationObserver(patchModal);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  setTimeout(patchModal, 200);
+})();
+</script>
+<script id="cv-chain-doc-sync-js">
+(() => {
+  const setStatus = (text) => {
+    const nodes = Array.from(document.querySelectorAll("p, div, span, small"));
+    const el = nodes.find((n) =>
+      n.children.length === 0 &&
+      /chain module still loading|cv-chain|Varial|esm|ready/i.test((n.textContent || "").trim()) &&
+      n.closest("div, section, dialog")?.textContent?.includes("Connect Varial")
+    );
+    if (el && el.textContent !== text) el.textContent = text;
+  };
+
+  const markReady = () => {
+    window.__cvChainReady = true;
+    setStatus("CVChain ready (Testnet). Connect Varial or use Read-Only.");
+  };
+
+  if (window.CVChain) {
+    markReady();
+  }
+
+  document.addEventListener("cv:chain-ready", markReady, { once: true });
+
+  // Fallback if esm.sh stalls offline or behind browser shields
+  setTimeout(() => {
+    if (!window.CVChain && !window.__cvChainReady) {
+      setStatus("Varial bridge slow/blocked - use Read-Only (G...) or check Brave...");
+    }
+  }, 3500);
+
+  const obs = new MutationObserver(() => {
+    if (window.CVChain || window.__cvChainReady) markReady();
+  });
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+<script id="cv-varial-rename-js">
+(() => {
+  const renameNodes = () => {
+    const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const v = node.nodeValue;
+      if (!v || !/freighter/i.test(v)) continue;
+      node.nodeValue = v
+        .replace(/Connect Freighter \(Testnet\)/gi, "Connect Varial (Testnet)")
+        .replace(/Connect Freighter Wallet/gi, "Connect Varial")
+        .replace(/Connect Freighter/gi, "Connect Varial")
+        .replace(/@stellar\/freighter-api ESM/gi, "Varial Wallet bridge")
+        .replace(/Freighter/gi, "Varial");
+    }
+  };
+
+  const ensureChainAlias = () => {
+    if (!window.CVChain) window.CVChain = {};
+    const fn = window.CVChain.connectVarialTestnet || window.CVChain.connectFreighterTestnet;
+    if (typeof fn === "function") {
+      window.CVChain.connectVarialTestnet = fn;
+      window.CVChain.connectFreighterTestnet = fn;
+    }
+  };
+
+  renameNodes();
+  ensureChainAlias();
+  document.addEventListener("cv:chain-ready", ensureChainAlias);
+  const obs = new MutationObserver(() => {
+    renameNodes();
+    ensureChainAlias();
+  });
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+<script id="cv-demo-accounts-js">
+(() => {
+  const DEMO_ACCOUNTS = {
+    manager: "GCI46CAYIS3OPCWNMCBMQYDSDMLQGQWXY35CC43J4D4BGSWGCNHHXC7Z",
+    ambassador: "GBJXVHUE2SLLHZMVJQEMEHVTMOMH27STUQBDGRV5GW5O6BBWZD7HDSBN"
+  };
+
+  const injectDemoUI = () => {
+    const modal = Array.from(document.querySelectorAll("div, section, dialog")).find((el) =>
+      /Connect Varial \(Testnet\)/i.test(el.textContent || "") && el.querySelector("input")
+    );
+    if (!modal || modal.querySelector("#cv-demo-bar")) return;
+
+    const input = modal.querySelector("input");
+    const bar = document.createElement("div");
+    bar.id = "cv-demo-bar";
+    bar.style.cssText = "display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;";
+
+    const makeBtn = (label, address, role) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = label;
+      btn.style.cssText =
+        "flex:1;min-width:140px;padding:7px 10px;border-radius:8px;border:1px solid rgba(250,204,21,0.45);" +
+        "background:rgba(250,204,21,0.1);color:#facc15;font-size:12px;font-weight:600;cursor:pointer;";
+      btn.addEventListener("click", () => {
+        if (input) input.value = address;
+        if (window.CVChain && typeof window.CVChain.saveSession === "function") {
+          window.CVChain.saveSession(address, "readonly");
+        } else {
+          localStorage.setItem("cv_wallet_address", address);
+          localStorage.setItem("cv_wallet_mode", "readonly");
+          document.dispatchEvent(
+            new CustomEvent("cv:wallet-changed", { detail: { address, mode: "readonly", role } })
+          );
+        }
+        const status = Array.from(modal.querySelectorAll("p, div, span, small")).find(
+          (n) => n.children.length === 0 && /varial|bridge|retry|connected|demo|read-only/i.test((n.textContent || "").trim())
+        );
+        if (status) {
+          status.textContent = `Demo ${role} loaded: ${address.slice(0, 6)}...${address.slice(-4)} (Read-Only)`;
+        }
+      });
+      return btn;
+    };
+
+    bar.appendChild(makeBtn("Try Demo Manager", DEMO_ACCOUNTS.manager, "Manager"));
+    bar.appendChild(makeBtn("Try Demo Ambassador", DEMO_ACCOUNTS.ambassador, "Ambassador"));
+    input.parentNode.insertBefore(bar, input.nextSibling);
+  };
+
+  const obs = new MutationObserver(injectDemoUI);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(injectDemoUI, 400);
+})();
+</script>
+
+
+<script id="cv-role-tx-guard-js">
+(() => {
+  const ROLE = "manager";
+  const EXPECTED = "GCI46CAYIS3OPCWNMCBMQYDSDMLQGQWXY35CC43J4D4BGSWGCNHHXC7Z";
+  const DISCONNECT_KEY = "cv_wallet_disconnected_v1";
+  const TX_INTENT_RE = /(submit|approve|reject|fund|payout|release|claim|create\s*bounty|send\s*tx|sign)/i;
+
+  const clearAllWalletState = () => {
+    try {
+      localStorage.removeItem("cv_wallet_session_v1");
+      localStorage.removeItem("cv_wallet_address");
+      localStorage.removeItem("cv_wallet_mode");
+      localStorage.setItem(DISCONNECT_KEY, "1");
+    } catch (_) {}
+    if (window.CVChain && typeof window.CVChain.clearSession === "function") {
+      try { window.CVChain.clearSession(); } catch (_) {}
+    }
+    document.dispatchEvent(new CustomEvent("cv:wallet-changed", { detail: null }));
+  };
+
+  const readSession = () => {
+    if (localStorage.getItem(DISCONNECT_KEY) === "1") return null;
+    try {
+      const raw = localStorage.getItem("cv_wallet_session_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.address) return parsed;
+      }
+    } catch (_) {}
+    const addr = (localStorage.getItem("cv_wallet_address") || "").trim();
+    const mode = (localStorage.getItem("cv_wallet_mode") || "readonly").trim();
+    return addr ? { address: addr, mode } : null;
+  };
+
+  const checkMatch = () => {
+    const s = readSession();
+    if (!s || !s.address) {
+      return { ok: false, msg: "Disconnected. Connect " + ROLE + " Varial wallet (" + EXPECTED.slice(0,6) + "..." + EXPECTED.slice(-4) + ") to transact." };
+    }
+    if (s.mode === "readonly") {
+      return { ok: false, msg: "Read-Only/Demo active. Connect live Varial " + ROLE + " wallet before transacting." };
+    }
+    if (s.address !== EXPECTED) {
+      return { ok: false, msg: "Wrong wallet (" + s.address.slice(0,6) + "..." + s.address.slice(-4) + "). Expected " + ROLE + " (" + EXPECTED.slice(0,6) + "..." + EXPECTED.slice(-4) + ")." };
+    }
+    return { ok: true, msg: "Verified " + ROLE + " wallet connected." };
+  };
+
+  const renderBanner = () => {
+    const res = checkMatch();
+    let banner = document.getElementById("cv-role-guard-banner");
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "cv-role-guard-banner";
+      banner.style.cssText = "position:fixed;bottom:14px;right:14px;z-index:9999;max-width:420px;padding:10px 14px;border-radius:10px;font-size:12px;font-weight:600;backdrop-filter:blur(8px);";
+      document.body.appendChild(banner);
+    }
+    banner.textContent = res.msg;
+    banner.style.border = res.ok ? "1px solid rgba(34,197,94,0.5)" : "1px solid rgba(239,68,68,0.65)";
+    banner.style.background = res.ok ? "rgba(20,83,45,0.9)" : "rgba(127,29,29,0.92)";
+    banner.style.color = "#fff";
+  };
+
+  const wrapChainGuard = () => {
+    if (!window.CVChain || typeof window.CVChain.assertRoleWalletForTx !== "function" || window.CVChain.__cvRoleWrapped) return;
+    const origAssert = window.CVChain.assertRoleWalletForTx.bind(window.CVChain);
+    window.CVChain.assertRoleWalletForTx = async (roleArg) => {
+      if (localStorage.getItem(DISCONNECT_KEY) === "1") {
+        throw new Error("Wallet is disconnected. Connect " + roleArg + " Varial wallet first.");
+      }
+      const sess = await origAssert(roleArg || ROLE);
+      if (!sess || sess.mode === "readonly" || sess.address !== EXPECTED) {
+        throw new Error("Role wallet mismatch for " + (roleArg || ROLE) + ".");
+      }
+      return sess;
+    };
+    window.CVChain.__cvRoleWrapped = true;
+  };
+
+  document.addEventListener("click", async (ev) => {
+    const btn = ev.target.closest("button, [role='button'], input[type='submit']");
+    if (!btn) return;
+    const label = (btn.innerText || btn.value || "").trim();
+
+    if (/^disconnect$/i.test(label)) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      clearAllWalletState();
+      renderBanner();
+      setTimeout(() => location.reload(), 120);
+      return;
+    }
+
+    if (/connect varial|try demo/i.test(label)) {
+      localStorage.removeItem(DISCONNECT_KEY);
+    }
+
+    if (btn.closest("#cv-demo-bar")) return;
+    if (!TX_INTENT_RE.test(label)) return;
+
+    const res = checkMatch();
+    if (!res.ok) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      renderBanner();
+      alert(res.msg);
+      return;
+    }
+
+    if (window.CVChain && typeof window.CVChain.assertRoleWalletForTx === "function") {
+      try {
+        await window.CVChain.assertRoleWalletForTx(ROLE);
+      } catch (err) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        renderBanner();
+        alert(err && err.message ? err.message : "Role wallet check failed.");
+      }
+    }
+  }, true);
+
+  document.addEventListener("cv:chain-ready", wrapChainGuard);
+  document.addEventListener("cv:wallet-changed", renderBanner);
+  wrapChainGuard();
+  setInterval(() => { wrapChainGuard(); renderBanner(); }, 800);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", renderBanner);
+  } else {
+    renderBanner();
+  }
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" id="cv-fonts-preconnect-1"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin id="cv-fonts-preconnect-2"><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" id="cv-fonts-sheet"><style id="cv-polish-css">:root{--cv-d:"Space Grotesk","Plus Jakarta Sans",sans-serif;--cv-b:"Plus Jakarta Sans",sans-serif;--cv-m:"JetBrains Mono",monospace;--cv-e:cubic-bezier(.22,1,.36,1)}body{font-family:var(--cv-b);animation:cvIn .5s var(--cv-e) both}h1,h2,h3,.brand,[class*="title"]{font-family:var(--cv-d);letter-spacing:-.025em}code,pre,[class*="address"],[class*="wallet"]{font-family:var(--cv-m)}@keyframes cvIn{from{opacity:0;transform:translateY(10px) scale(.992)}to{opacity:1;transform:none}}@keyframes cvRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}.cv-anim-ready main>section,.cv-anim-ready .card,.cv-anim-ready [class*="card"],.cv-anim-ready [class*="stat"]{animation:cvRise .48s var(--cv-e) both}button,[role="button"],.btn{transition:transform 150ms var(--cv-e),box-shadow 180ms var(--cv-e)}button:active,[role="button"]:active{transform:scale(.965)}#cv-vault-curtain{position:fixed;inset:0;z-index:100000;pointer-events:none;opacity:0;transform:scaleY(0);transform-origin:bottom center;transition:transform 320ms var(--cv-e),opacity 220ms ease;background:repeating-linear-gradient(to bottom,rgba(250,204,21,.09) 0 2px,rgba(9,11,16,.96) 2px 6px)}#cv-vault-curtain.is-entering{opacity:1;transform:scaleY(1);transform-origin:bottom center}#cv-vault-curtain.is-leaving{opacity:0;transform:scaleY(0);transform-origin:top center}#cv-vault-curtain::after{content:attr(data-label);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--cv-m);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#facc15;padding:8px 16px;border:1px solid rgba(250,204,21,.45);border-radius:999px;background:rgba(15,17,23,.94)}#cv-sfx-toggle{position:fixed;bottom:14px;left:14px;z-index:9999;padding:8px 12px;border-radius:999px;border:1px solid rgba(250,204,21,.38);background:rgba(17,20,28,.9);color:#facc15;font-family:var(--cv-m);font-size:11px;font-weight:600;cursor:pointer}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style><script id="cv-polish-js">(()=>{const K="cv_sfx_muted_v1";let c=null;const m=()=>localStorage.getItem(K)==="1";const a=()=>{if(m())return null;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;c=c||new C();if(c.state==="suspended")c.resume().catch(()=>{});return c};const t=(fs,d=.09,tp="triangle",g=.055,gp=.045)=>{const x=a();if(!x)return;const n=x.currentTime;fs.forEach((f,i)=>{const o=x.createOscillator(),gn=x.createGain();o.type=tp;o.frequency.setValueAtTime(f,n+i*gp);gn.gain.setValueAtTime(.0001,n+i*gp);gn.gain.exponentialRampToValueAtTime(g,n+i*gp+.012);gn.gain.exponentialRampToValueAtTime(.0001,n+i*gp+d);o.connect(gn);gn.connect(x.destination);o.start(n+i*gp);o.stop(n+i*gp+d+.02)})};const SFX={click:()=>t([520],.045,"sine",.035,0),whoosh:()=>t([220,390,620],.11,"triangle",.04,.04),success:()=>t([587.33,880],.14,"triangle",.055,.07),deny:()=>t([210,145],.14,"sawtooth",.04,.07),disconnect:()=>t([440,260],.12,"sine",.045,.06)};window.CVSFX=SFX;const cur=document.createElement("div");cur.id="cv-vault-curtain";cur.dataset.label="Vault Link";const btn=document.createElement("button");btn.id="cv-sfx-toggle";btn.type="button";const sync=()=>{btn.textContent=m()?"SFX: OFF":"SFX: ON"};sync();btn.addEventListener("click",e=>{e.stopPropagation();localStorage.setItem(K,m()?"0":"1");sync();if(!m())SFX.click()});const ensureIcon=()=>{const cand=["./logo.png","./favicon.png","./favicon.ico"];Promise.resolve({ok:false}).then(r=>{if(!r.ok)return;let lk=document.querySelector("link[rel~='icon']");if(!lk){lk=document.createElement("link");lk.rel="icon";document.head.appendChild(lk)}lk.href=cand[0]+"?v=1"}).catch(()=>{})};const mount=()=>{if(!document.body)return;ensureIcon();document.documentElement.classList.add("cv-anim-ready");if(!document.getElementById("cv-vault-curtain"))document.body.appendChild(cur);if(!document.getElementById("cv-sfx-toggle"))document.body.appendChild(btn);document.querySelectorAll("main>section,.card,[class*='card'],[class*='stat']").forEach((el,i)=>{if(!el.style.animationDelay)el.style.animationDelay=Math.min(i*55,330)+"ms"})};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();document.addEventListener("click",e=>{const link=e.target.closest("a[href]");if(link){const h=link.getAttribute("href")||"";if(!h.startsWith("#")&&link.target!=="_blank"){try{const u=new URL(h,location.href);if(u.origin===location.origin){e.preventDefault();cur.dataset.label="Opening "+(link.textContent||"Portal").trim();SFX.whoosh();cur.classList.remove("is-leaving");cur.classList.add("is-entering");setTimeout(()=>location.href=u.href,270);return}}catch{}}}const b=e.target.closest("button,[role='button']");if(!b||b.id==="cv-sfx-toggle")return;const lbl=(b.innerText||"").trim();if(/^disconnect$/i.test(lbl))SFX.disconnect();else if(/connect varial|try demo/i.test(lbl))SFX.whoosh();else if(/(submit|approve|reject|fund|payout|release|claim|create\s*bounty|send\s*tx|sign)/i.test(lbl)){const bn=document.getElementById("cv-role-guard-banner");if(bn&&/disconnected|read-only|wrong wallet/i.test(bn.textContent||""))SFX.deny();else SFX.click()}else SFX.click()},true);document.addEventListener("cv:wallet-changed",e=>{if(e.detail&&e.detail.address)SFX.success()});window.addEventListener("pageshow",()=>{mount();cur.classList.remove("is-entering");cur.classList.add("is-leaving")})})();</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
