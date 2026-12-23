@@ -1,4 +1,4 @@
-# CREWVAULT
+# <img src="./assets/crewvault-logo.svg" alt="CrewVault logo" width="220" />
 
 [![Network](https://img.shields.io/badge/network-stellar%20testnet-111827)](https://github.com/abrahamjt026-cell/crewvault)
 [![Status](https://img.shields.io/badge/status-testnet%20frontend%20%2F%20unaudited-334155)](https://github.com/abrahamjt026-cell/crewvault)
